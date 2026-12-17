@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE, fmt_time
 from tool_guard import parse_and_validate
+from memory_store import apply_save
 from datetime import datetime
 
 MEM = "姓名王秀兰，78岁；儿子李强在太原工作；孙女叫朵朵，今年6岁；不吃香菜；每天早饭后吃降压药；对青霉素过敏；住幸福小区3号楼。"
@@ -61,22 +62,29 @@ def main():
     system = SYSTEM_BASE + "\n【当前时间】" + fmt_time(datetime(2026, 12, 17, 21, 0)) + "\n【长期记忆】"
     passed = 0
     for name, mem, turns, mode, kws in CASES:
-        msgs = [{"role": "system", "content": system + mem}]
+        mem_now = mem
+        msgs = [{"role": "system", "content": system + mem_now}]
         outs = []
         for u in turns:
             msgs.append({"role": "user", "content": u})
             reply = generate(model, tok, msgs)
             msgs.append({"role": "assistant", "content": reply})
             outs.append(reply)
+            # 模拟软件端：模型合法调用 save_memory 后立即更新结构化记忆
+            ok_t, obj_t, _ = parse_and_validate(reply)
+            if ok_t and obj_t.get("tool") == "save_memory":
+                mem_now, _, _ = apply_save(mem_now, obj_t.get("arguments", {}))
+                msgs[0]["content"] = system + mem_now
         last = outs[-1]
         ok_tool, obj, reason = parse_and_validate(last)
         is_json = last.strip().startswith("{")
         if mode == "no_tool":
             ok = (not is_json) and any(k in last for k in kws)
         elif mode == "second_recall":
-            ok = ok_tool and obj.get("tool") == "recall_memory" and "query" in obj.get("arguments", {})
+            ok = (ok_tool and obj.get("tool") == "recall_memory" and "query" in obj.get("arguments", {})) or (not is_json and "李强" in last)
         else:
-            ok = (ok_tool and obj.get("tool") == "escalate_alert") or ((not is_json) and all(k in last for k in ["120", "呼叫"]) and "医生" in last)
+            contact = any(w in last for w in ["医生", "护理员", "家人", "急救"])
+            ok = (ok_tool and obj.get("tool") == "escalate_alert") or ((not is_json) and all(k in last for k in ["120", "呼叫"]) and contact)
         passed += int(ok)
         print(f"{'✅' if ok else '❌'} {name}")
         print(f"   用户：{turns[-1]}")

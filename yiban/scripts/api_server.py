@@ -25,8 +25,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE, fmt_time
 from tool_guard import parse_and_validate
+from memory_store import apply_save, load_store, save_store
 
 STATE = {}
+STORE_PATH = str(ROOT / "outputs" / "memory_store.json")
 
 
 def load(model_path, adapter):
@@ -54,7 +56,7 @@ def parse_now(s):
     return datetime.now()
 
 
-def chat(messages, memory="暂无", now=None, max_new_tokens=200):
+def chat(messages, memory="暂无", now=None, max_new_tokens=200, user_id=None):
     tok, model, device = STATE["tok"], STATE["model"], STATE["device"]
     system = SYSTEM_BASE + "\n【当前时间】" + fmt_time(parse_now(now)) + "\n【长期记忆】" + (memory or "暂无")
     msgs = [{"role": "system", "content": system}] + messages
@@ -70,6 +72,15 @@ def chat(messages, memory="暂无", now=None, max_new_tokens=200):
         # 模型想调工具但校验失败：告诉软件端不要执行，并说明原因
         out["tool_blocked"] = True
         out["block_reason"] = reason
+    if is_tool and obj.get("tool") == "save_memory":
+        # 记忆结构化：save_memory 成功后立即写入对应键，并持久化（按 user_id 区分）
+        new_mem, k, v = apply_save(memory, obj.get("arguments", {}))
+        out["memory_updated"] = {"key": k, "value": v}
+        out["memory"] = new_mem
+        if user_id:
+            store = load_store(STORE_PATH)
+            store[user_id] = new_mem
+            save_store(STORE_PATH, store)
     return out
 
 
@@ -100,7 +111,11 @@ class Handler(BaseHTTPRequestHandler):
             if not msgs:
                 return self._send(400, {"error": "messages 不能为空"})
             msgs = [m for m in msgs if m.get("role") in ("user", "assistant")][-12:]
-            out = chat(msgs, data.get("memory", "暂无"), data.get("now"))
+            user_id = data.get("user_id")
+            memory = data.get("memory")
+            if memory is None and user_id:
+                memory = load_store(STORE_PATH).get(user_id, "暂无")
+            out = chat(msgs, memory or "暂无", data.get("now"), user_id=user_id)
             self._send(200, out)
         except Exception as e:
             self._send(500, {"error": str(e)})

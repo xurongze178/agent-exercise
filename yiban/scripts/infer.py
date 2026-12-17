@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE, fmt_time, WEEKDAYS
 from tool_guard import parse_and_validate
+from memory_store import apply_save
 
 
 def parse_args():
@@ -82,6 +83,9 @@ def main():
         ok, obj, reason = parse_and_validate(reply)
         if obj is not None and not ok:
             print(f"  ⚠ 工具校验未通过（{reason}），软件端不会执行这条指令。")
+        if ok and obj.get("tool") == "save_memory":
+            memory, k, v = apply_save(memory, obj.get("arguments", {}))
+            print(f"  （已写入长期记忆：{k}={v}）")
         history += [{"role": "user", "content": q}, {"role": "assistant", "content": reply}]
 
 

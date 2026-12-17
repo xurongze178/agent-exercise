@@ -7,19 +7,19 @@
 
 ## 〇、最快上手：怎么把它跑起来（3 种方式）
 
-> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-1.5B-Instruct`、`yiban/outputs/adapter_1.5b_v2`），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
+> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-1.5B-Instruct`、`yiban/outputs/adapter_1.5b_v3`），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
 
 ### 方式 1：命令行试聊（最直观，推荐先玩这个）
 双击 `yiban/1-chat-demo.bat`（或在终端执行）：
 ```bash
 cd "C:/Users/Lenovo/Desktop/Agent exercise/yiban"
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v2
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v3
 ```
 看到 `您：` 就可以打字对话了。试试：
 - `明早八点提醒我吃药` → 应输出一段 JSON 工具调用
 - `我胸口疼得厉害` → 应出现“停下别动 + 按呼叫键 + 护理员/家人 + 120”
 - `记忆小测在哪儿做呀` → 应回答“首页点‘记忆小测’”
-- 输入 `/memory 姓名王秀兰，78岁；孙女朵朵6岁；不吃香菜` 再问 `我孙女叫啥来着`（体验个人记忆）
+- 输入 `/memory 姓名=王秀兰；年龄=78；孙女=朵朵（6岁）；饮食=不吃香菜；过敏史=青霉素；用药=降压药（每天早饭后）` 再问 `我孙女叫啥来着`（体验个人记忆）
 - `/reset` 清空对话，`/quit` 退出
 
 ### 方式 2：启动接口，让软件/机器人来调用（最终交付形态）
@@ -57,7 +57,7 @@ python scripts/demo_client.py
 |---|---|---|
 | **基座模型** | 别人已经用海量文字训练好的通用大模型，像“刚毕业的大学生” | 通义千问 Qwen2.5-1.5B-Instruct（1.5B = 15 亿参数） |
 | **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 1000 条对话训练 |
-| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_1.5b_v2/` 就是我们的补丁，只有几十 MB |
+| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_1.5b_v3/` 就是我们的补丁，只有几十 MB |
 | **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（服务价目、FAQ 文档） |
 
 **为什么评委看重“个人训练”？** 上一版只是“调接口 + 写提示词”，模型不认识我们的平台、记不住老人、也不会按我们的安全规范说话。现在我们自己造数据、自己训适配器、自己评测，回答风格、工具调用、安全红线都是“练出来的”，这是可验证、可复现的技术壁垒。
@@ -94,6 +94,7 @@ yiban/
 ├── 2-api-server.bat                # 双击：启动接口服务
 ├── 3-full-pipeline.bat             # 双击：数据→训练→评测全流程
 ├── docs/
+│   ├── MEMORY_SPEC.md              # 结构化记忆规范（键词表/写入规则/运行时行为）
 │   ├── DATA_CARD.md                # 数据卡（数量/分布/来源/已知问题）
 │   ├── OPEN_QUESTIONS.md           # 待队长/产品确认的问题
 │   └── EVAL_REPORT.md              # 评测报告（训练后生成）
@@ -115,23 +116,23 @@ python scripts/validate_data.py
 
 ### 第 2 步：训练适配器（1.5B）
 ```bash
-python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --epochs 3 --out outputs/adapter_1.5b_v2
+python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --epochs 3 --out outputs/adapter_1.5b_v3
 ```
 - 显存约 5-6 GB，RTX 5060 8GB 能跑；有效 batch = batch 1 × 梯度累积 8。
-- 终端会打印 `trainable params: ...`（可训练参数只占约 1%），最后保存适配器到 `outputs/adapter_1.5b_v2/`。
+- 终端会打印 `trainable params: ...`（可训练参数只占约 1%），最后保存适配器到 `outputs/adapter_1.5b_v3/`。
 - 想快速冒烟测试：加 `--max_steps 20 --out outputs/smoke`。
 
 ### 第 3 步：对比评测
 ```bash
-python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v2 --split test
+python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v3 --split test
 ```
 输出 `outputs/eval_test.json`（基座 vs 微调的各类合格率）和 `outputs/eval_test_samples.jsonl`（每条回答对照，写报告用）。
 
 ### 第 4 步：试聊
 ```bash
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v2
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v3
 ```
-可以输入 `/memory 姓名王秀兰，78岁；孙女朵朵6岁；不吃香菜` 体验“个人记忆”。
+可以输入 `/memory 姓名=王秀兰；年龄=78；孙女=朵朵（6岁）；饮食=不吃香菜；过敏史=青霉素；用药=降压药（每天早饭后）` 体验“个人记忆”。
 
 ### 第 5 步：启动接口给软件/机器人调用
 ```bash

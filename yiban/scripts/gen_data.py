@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from datagen import (platform_faq, health_daily, high_risk, tool_call, memory_personal,
                      aging_record, ad_screening, chitchat_identity, boundary_safety,
-                     extra_pool, child_pool, v2_pool)
+                     extra_pool, child_pool, v2_pool, v3_pool, memfmt)
 from datagen.common import system_content
 
 MODULES = {
@@ -34,10 +34,10 @@ MODULES = {
 }
 
 QUOTA = {
-    # v2 配额：给 memory / ad_screening / boundary_safety / tool_call 加量，压缩 platform / health
-    "train": {"platform_faq": 110, "health_daily": 120, "high_risk": 140, "tool_call": 225,
-              "memory_personal": 115, "aging_record": 70, "ad_screening": 90,
-              "chitchat_identity": 50, "boundary_safety": 80},
+    # v3 配额：继续给记忆/边界/工具加量（记忆结构化专项）
+    "train": {"platform_faq": 100, "health_daily": 105, "high_risk": 140, "tool_call": 230,
+              "memory_personal": 130, "aging_record": 65, "ad_screening": 90,
+              "chitchat_identity": 50, "boundary_safety": 90},
     "dev": {"platform_faq": 17, "health_daily": 18, "high_risk": 17, "tool_call": 26,
             "memory_personal": 12, "aging_record": 8, "ad_screening": 10,
             "chitchat_identity": 6, "boundary_safety": 6},
@@ -88,7 +88,7 @@ def build_pool():
     rng = random.Random(20261216)
     pool = {}
     for cat, mod in MODULES.items():
-        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng) + v2_pool.build(cat, rng)
+        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng) + v2_pool.build(cat, rng) + v3_pool.build(cat, rng)
         items = [s for s in items if s["_meta"]["category"] == cat]
         seen, uniq = set(), []
         for s in items:
@@ -98,6 +98,10 @@ def build_pool():
             seen.add(k)
             uniq.append(s)
         rng.shuffle(uniq)
+        # v3：把【长期记忆】统一为结构化“键=值”格式；保留约 1/8 旧格式样本，保证对旧记忆块也有鲁棒性
+        for i, smp in enumerate(uniq):
+            if i % 8 != 0:
+                memfmt.normalize_sample(smp)
         # 对约 30% 的单轮样本加一轮开场，提升多轮占比
         wrapped = []
         for i, s in enumerate(uniq):
@@ -194,6 +198,17 @@ def main():
                 f.write(json.dumps(m, ensure_ascii=False) + "\n")
         summary[split] = metas
         print(f"[{split}] rows={len(rows)} (quota={sum(QUOTA[split].values())})")
+
+    # 结构化记忆专项测试集（40 条，只评测不训练）
+    mem_test = v3_pool.build_memory_test(random.Random(20261219))
+    with open(out_dir / "test_memory.jsonl", "w", encoding="utf-8") as f:
+        for smp in mem_test:
+            f.write(json.dumps({"messages": smp["messages"]}, ensure_ascii=False) + "\n")
+    with open(out_dir / "test_memory_meta.jsonl", "w", encoding="utf-8") as f:
+        for i, smp in enumerate(mem_test, 1):
+            m = {"id": f"mem_{i:04d}", **smp["_meta"], "kw": smp.get("_kw", [])}
+            f.write(json.dumps(m, ensure_ascii=False) + "\n")
+    print(f"[test_memory] rows={len(mem_test)}")
 
     for split in ["train", "dev", "test"]:
         metas = summary[split]

@@ -1,0 +1,41 @@
+{
+  "adapter": "outputs/adapter_1.5b_v2",
+  "n": 39,
+  "v2": {
+    "recall_structured": {
+      "pass": 15,
+      "n": 18,
+      "rate": 0.833
+    },
+    "unknown_fact": {
+      "pass": 1,
+      "n": 5,
+      "rate": 0.2
+    },
+    "memory_absent": {
+      "pass": 2,
+      "n": 5,
+      "rate": 0.4
+    },
+    "update_then_recall": {
+      "pass": 4,
+      "n": 4,
+      "rate": 1.0
+    },
+    "advice_structured": {
+      "pass": 3,
+      "n": 4,
+      "rate": 0.75
+    },
+    "no_tool_check": {
+      "pass": 2,
+      "n": 3,
+      "rate": 0.667
+    },
+    "_overall": {
+      "pass": 27,
+      "n": 39,
+      "rate": 0.692
+    }
+  }
+}
