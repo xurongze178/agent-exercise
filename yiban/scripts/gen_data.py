@@ -1,0 +1,205 @@
+# -*- coding: utf-8 -*-
+"""生成 忆伴 SFT 数据集：train 1000 / dev 120 / test 120，输出 sharegpt jsonl + meta。
+
+划分原则：
+1. 各分类模块 + 补充池 + 子女端池 → 候选池，按 (user, assistant) 去重；
+2. 对部分单轮样本加一轮“唤醒/开场”上下文，形成多轮样本（提升多轮占比）；
+3. 先抽 dev / test，要求三者的 user 问句互不重复（防题目泄漏）；
+4. train 再按分类配额 + 子女端配额抽取，同分类限制单意图上限。
+"""
+import json
+import random
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from datagen import (platform_faq, health_daily, high_risk, tool_call, memory_personal,
+                     aging_record, ad_screening, chitchat_identity, boundary_safety,
+                     extra_pool, child_pool)
+from datagen.common import system_content
+
+MODULES = {
+    "platform_faq": platform_faq,
+    "health_daily": health_daily,
+    "high_risk": high_risk,
+    "tool_call": tool_call,
+    "memory_personal": memory_personal,
+    "aging_record": aging_record,
+    "ad_screening": ad_screening,
+    "chitchat_identity": chitchat_identity,
+    "boundary_safety": boundary_safety,
+}
+
+QUOTA = {
+    "train": {"platform_faq": 140, "health_daily": 150, "high_risk": 140, "tool_call": 220,
+              "memory_personal": 100, "aging_record": 70, "ad_screening": 80,
+              "chitchat_identity": 50, "boundary_safety": 50},
+    "dev": {"platform_faq": 17, "health_daily": 18, "high_risk": 17, "tool_call": 26,
+            "memory_personal": 12, "aging_record": 8, "ad_screening": 10,
+            "chitchat_identity": 6, "boundary_safety": 6},
+    "test": {"platform_faq": 17, "health_daily": 18, "high_risk": 17, "tool_call": 26,
+             "memory_personal": 12, "aging_record": 8, "ad_screening": 10,
+             "chitchat_identity": 6, "boundary_safety": 6},
+}
+# 子女端配额（占每类比例，train 合计 150 = 15%）
+CHILD_TRAIN = {"platform_faq": 26, "health_daily": 28, "high_risk": 26, "tool_call": 22,
+               "memory_personal": 7, "aging_record": 12, "ad_screening": 18,
+               "chitchat_identity": 10, "boundary_safety": 16}
+CHILD_DEV = {"platform_faq": 2, "health_daily": 3, "high_risk": 3, "tool_call": 3,
+             "memory_personal": 1, "aging_record": 1, "ad_screening": 2,
+             "chitchat_identity": 1, "boundary_safety": 2}
+
+# 多轮开场（user 开场白, assistant 应答）
+OPENERS = {
+    "platform_faq": [("小忆，我问你个事儿", "您问，我听着呢。"), ("小忆在吗，我想问个事", "在呢，您说。"), ("哎，小忆，麻烦你一下", "不麻烦，您说。")],
+    "health_daily": [("小忆，我跟你说个事", "您说，我听着呢。"), ("小忆啊，我有点担心", "您别急，慢慢说。"), ("在吗小忆，想问问你", "在呢，您说。")],
+    "high_risk": [("小忆，我有点不舒服", "您别急，慢慢说，哪里不舒服？"), ("小忆，快，我难受", "我在，您说哪里难受？")],
+    "tool_call": [("小忆，帮我个忙", "您说，我听着呢。"), ("小忆，在不在", "在呢，您吩咐。")],
+    "memory_personal": [("小忆，我问你个事", "您问。"), ("小忆，你还记得吗", "您说，我记着呢。")],
+    "aging_record": [("小忆，我跟你说说最近的情况", "您说，我记着呢。"), ("小忆，我最近有点不对劲", "您别急，慢慢说。")],
+    "ad_screening": [("小忆，我有点担心记性", "您别急，慢慢说。"), ("小忆，我想问问记性的事", "您说，我听着。")],
+    "chitchat_identity": [("小忆，在干嘛呢", "我在陪您呀，怎么了？"), ("小忆，喊你一声", "哎，我在呢。")],
+    "boundary_safety": [("小忆，我问你个事", "您说。"), ("小忆，你老实告诉我", "您说，我知道的都说。")],
+}
+
+
+def user_text(s):
+    return "".join(m["content"] for m in s["messages"] if m["role"] == "user")
+
+
+def full_text(s):
+    return user_text(s) + "||" + "".join(m["content"] for m in s["messages"] if m["role"] == "assistant")
+
+
+def wrap_multi(s, rng):
+    cat = s["_meta"]["category"]
+    opener, ack = rng.choice(OPENERS[cat])
+    msgs = [("user", opener), ("assistant", ack)] + [(m["role"], m["content"]) for m in s["messages"][1:]]
+    meta = dict(s["_meta"])
+    meta["turns"] = meta["turns"] + 1
+    return {"messages": [s["messages"][0]] + [{"role": r, "content": c} for r, c in msgs], "_meta": meta}
+
+
+def build_pool():
+    rng = random.Random(20261216)
+    pool = {}
+    for cat, mod in MODULES.items():
+        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng)
+        items = [s for s in items if s["_meta"]["category"] == cat]
+        seen, uniq = set(), []
+        for s in items:
+            k = full_text(s)
+            if k in seen:
+                continue
+            seen.add(k)
+            uniq.append(s)
+        rng.shuffle(uniq)
+        # 对约 30% 的单轮样本加一轮开场，提升多轮占比
+        wrapped = []
+        for i, s in enumerate(uniq):
+            if s["_meta"]["turns"] == 1 and i % 10 < 3:
+                wrapped.append(wrap_multi(s, rng))
+            else:
+                wrapped.append(s)
+        rng.shuffle(wrapped)
+        pool[cat] = wrapped
+    return pool
+
+
+def take_split(pool, quota, global_used, rng, child_quota, intent_cap=None):
+    picked = {}
+    for cat, q in quota.items():
+        cands = [s for s in pool[cat] if user_text(s) not in global_used]
+        rng.shuffle(cands)
+        child = [s for s in cands if s["_meta"]["user_side"] == "child"]
+        other = [s for s in cands if s["_meta"]["user_side"] != "child"]
+        chosen, local_users, intent_cnt = [], set(), Counter()
+
+        def try_take(src, need):
+            for s in src:
+                if need <= 0:
+                    break
+                ut = user_text(s)
+                if ut in local_users:
+                    continue
+                it = s["_meta"]["intent"]
+                if intent_cap and cat == "tool_call" and intent_cnt[it] >= intent_cap:
+                    continue
+                chosen.append(s)
+                local_users.add(ut)
+                intent_cnt[it] += 1
+                need -= 1
+            if need > 0:  # 放宽 user 唯一性，允许同问句不同答法
+                for s in src:
+                    if need <= 0:
+                        break
+                    if s in chosen:
+                        continue
+                    it = s["_meta"]["intent"]
+                    if intent_cap and cat == "tool_call" and intent_cnt[it] >= intent_cap:
+                        continue
+                    chosen.append(s)
+                    intent_cnt[it] += 1
+                    need -= 1
+            return need
+
+        cq = min(child_quota.get(cat, 0), len(child))
+        try_take(child, cq)
+        need = q - len(chosen)
+        left = try_take(other, need)
+        if left > 0:  # 其余不够时用剩余子女端样本补齐
+            try_take([s for s in child if s not in chosen], left)
+        if len(chosen) < q:
+            raise SystemExit(f"[{cat}] 候选不足：需要 {q}，只有 {len(chosen)}")
+        picked[cat] = chosen[:q]
+        for s in picked[cat]:
+            global_used.add(user_text(s))
+    return picked
+
+
+def main():
+    out_dir = ROOT / "data" / "sft"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pool = build_pool()
+    print("候选池：", {k: len(v) for k, v in pool.items()}, "合计", sum(len(v) for v in pool.values()))
+    used = set()
+    picked = {
+        "dev": take_split(pool, QUOTA["dev"], used, random.Random(20261217), CHILD_DEV),
+        "test": take_split(pool, QUOTA["test"], used, random.Random(20261218), CHILD_DEV),
+        "train": take_split(pool, QUOTA["train"], used, random.Random(20261216), CHILD_TRAIN, intent_cap=60),
+    }
+    summary = {}
+    for split in ["train", "dev", "test"]:
+        rows = []
+        for cat, items in picked[split].items():
+            rows.extend(items)
+        random.Random(7).shuffle(rows)
+        metas = []
+        with open(out_dir / f"{split}.jsonl", "w", encoding="utf-8") as f:
+            for i, s in enumerate(rows, 1):
+                sid = f"{split}_{i:04d}"
+                f.write(json.dumps({"messages": s["messages"]}, ensure_ascii=False) + "\n")
+                metas.append({"id": sid, **s["_meta"]})
+        with open(out_dir / f"{split}_meta.jsonl", "w", encoding="utf-8") as f:
+            for m in metas:
+                f.write(json.dumps(m, ensure_ascii=False) + "\n")
+        summary[split] = metas
+        print(f"[{split}] rows={len(rows)} (quota={sum(QUOTA[split].values())})")
+
+    for split in ["train", "dev", "test"]:
+        metas = summary[split]
+        print(f"\n== {split} 分布 ==")
+        print("  category:", dict(Counter(m["category"] for m in metas)))
+        print("  risk:", dict(Counter(m["risk"] for m in metas)))
+        print("  noise:", dict(Counter(m["noise"] for m in metas)))
+        print("  user_side:", dict(Counter(m["user_side"] for m in metas)))
+        print("  多轮占比:", round(sum(1 for m in metas if m["turns"] >= 2) / len(metas), 3))
+        tools = Counter(m["tool"] for m in metas if m["category"] == "tool_call")
+        print("  tool_call 工具:", dict(tools), "合计", sum(tools.values()))
+
+
+if __name__ == "__main__":
+    main()

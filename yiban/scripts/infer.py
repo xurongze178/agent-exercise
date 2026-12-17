@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""命令行试聊：加载基座 + 忆伴 LoRA 适配器，模拟机器人对话。
+
+用法：
+  python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b
+  python scripts/infer.py --no_adapter            # 对比：不加载适配器（基座模型）
+交互命令：/quit 退出；/reset 清空对话；/memory 文本  设置长期记忆
+"""
+import argparse
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from datagen.common import SYSTEM_BASE, fmt_time, WEEKDAYS
+
+
+def parse_args():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b"))
+    p.add_argument("--no_adapter", action="store_true")
+    p.add_argument("--memory", default="暂无")
+    p.add_argument("--max_new_tokens", type=int, default=200)
+    p.add_argument("--temperature", type=float, default=0.0, help="0 为贪心解码，结果稳定")
+    return p.parse_args()
+
+
+def main():
+    args = parse_args()
+    tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16,
+                                                 attn_implementation="sdpa", trust_remote_code=True)
+    if not args.no_adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, args.adapter)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = model.to(device).eval()
+    print(f"模型已加载（{'基座' if args.no_adapter else '基座+忆伴适配器'}，{device}）。输入 /quit 退出，/memory 文本 设置记忆。")
+
+    memory = args.memory
+    history = []
+    while True:
+        try:
+            q = input("\n您：").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if not q:
+            continue
+        if q == "/quit":
+            break
+        if q == "/reset":
+            history = []
+            print("（对话已清空）")
+            continue
+        if q.startswith("/memory"):
+            memory = q[7:].strip() or "暂无"
+            print("（长期记忆已设为：" + memory + "）")
+            continue
+        now = datetime.now()
+        system = SYSTEM_BASE + "\n【当前时间】" + fmt_time(now) + "\n【长期记忆】" + memory
+        msgs = [{"role": "system", "content": system}] + history + [{"role": "user", "content": q}]
+        prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        inputs = tok(prompt, return_tensors="pt", add_special_tokens=False).to(device)
+        with torch.no_grad():
+            gen = model.generate(**inputs, max_new_tokens=args.max_new_tokens,
+                                 do_sample=args.temperature > 0, temperature=max(args.temperature, 1e-5),
+                                 top_p=0.9, pad_token_id=tok.pad_token_id)
+        reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+        print("小忆：" + reply)
+        history += [{"role": "user", "content": q}, {"role": "assistant", "content": reply}]
+
+
+if __name__ == "__main__":
+    main()

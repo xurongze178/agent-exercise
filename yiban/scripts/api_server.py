@@ -1,0 +1,127 @@
+# -*- coding: utf-8 -*-
+"""忆伴 AI 接口服务（零额外依赖，仅用标准库 http.server）。
+软件端 / 小机器人端通过 HTTP 调用这个服务，拿到模型回答（含工具调用 JSON）。
+
+启动：python scripts/api_server.py --port 8000
+调用：POST http://127.0.0.1:8000/chat
+  body: {"messages":[{"role":"user","content":"明早八点提醒我吃药"}],
+         "memory":"姓名王秀兰，78岁；...",   # 可选，长期记忆摘要
+         "now":"2026-12-10 08:00"}          # 可选，不传则用服务器当前时间
+返回：{"reply":"...", "is_tool_call": false, "tool_call": null}
+健康检查：GET http://127.0.0.1:8000/health
+"""
+import argparse
+import json
+import sys
+import threading
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from datagen.common import SYSTEM_BASE, fmt_time
+
+STATE = {}
+
+
+def load(model_path, adapter):
+    tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+    model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=torch.bfloat16,
+                                                 attn_implementation="sdpa", trust_remote_code=True)
+    if adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, adapter)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    STATE["tok"], STATE["model"], STATE["device"] = tok, model.to(device).eval(), device
+    STATE["lock"] = threading.Lock()
+
+
+def parse_now(s):
+    if not s:
+        return datetime.now()
+    for f in ("%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(s[:len(f) + 2], f)
+        except Exception:
+            continue
+    return datetime.now()
+
+
+def chat(messages, memory="暂无", now=None, max_new_tokens=200):
+    tok, model, device = STATE["tok"], STATE["model"], STATE["device"]
+    system = SYSTEM_BASE + "\n【当前时间】" + fmt_time(parse_now(now)) + "\n【长期记忆】" + (memory or "暂无")
+    msgs = [{"role": "system", "content": system}] + messages
+    prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+    inputs = tok(prompt, return_tensors="pt", add_special_tokens=False).to(device)
+    with STATE["lock"], torch.no_grad():
+        gen = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                             pad_token_id=tok.pad_token_id)
+    reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+    is_tool, tool_call = False, None
+    try:
+        obj = json.loads(reply)
+        if isinstance(obj, dict) and "tool" in obj and "arguments" in obj:
+            is_tool, tool_call = True, obj
+    except Exception:
+        pass
+    return {"reply": reply, "is_tool_call": is_tool, "tool_call": tool_call}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.startswith("/health"):
+            self._send(200, {"status": "ok", "device": STATE.get("device")})
+        else:
+            self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        if not self.path.startswith("/chat"):
+            return self._send(404, {"error": "not found"})
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            data = json.loads(self.rfile.read(n).decode("utf-8"))
+            msgs = data.get("messages")
+            if not msgs and data.get("question"):
+                msgs = [{"role": "user", "content": data["question"]}]
+            if not msgs:
+                return self._send(400, {"error": "messages 不能为空"})
+            msgs = [m for m in msgs if m.get("role") in ("user", "assistant")][-12:]
+            out = chat(msgs, data.get("memory", "暂无"), data.get("now"))
+            self._send(200, out)
+        except Exception as e:
+            self._send(500, {"error": str(e)})
+
+    def log_message(self, fmt, *args):
+        sys.stdout.write("[api] " + fmt % args + "\n")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b"))
+    p.add_argument("--no_adapter", action="store_true")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    args = p.parse_args()
+    print("正在加载模型 ...", flush=True)
+    load(args.model, None if args.no_adapter else args.adapter)
+    print(f"服务已启动：http://{args.host}:{args.port}  (device={STATE['device']})", flush=True)
+    ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
