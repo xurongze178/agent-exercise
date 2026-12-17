@@ -17,12 +17,13 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE, fmt_time, WEEKDAYS
+from tool_guard import parse_and_validate
 
 
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b"))
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
     p.add_argument("--no_adapter", action="store_true")
     p.add_argument("--memory", default="暂无")
     p.add_argument("--max_new_tokens", type=int, default=200)
@@ -35,7 +36,7 @@ def main():
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16,
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
                                                  attn_implementation="sdpa", trust_remote_code=True)
     if not args.no_adapter:
         from peft import PeftModel
@@ -68,12 +69,19 @@ def main():
         msgs = [{"role": "system", "content": system}] + history + [{"role": "user", "content": q}]
         prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
         inputs = tok(prompt, return_tensors="pt", add_special_tokens=False).to(device)
+        gen_kwargs = dict(max_new_tokens=args.max_new_tokens, pad_token_id=tok.pad_token_id)
+        if args.temperature > 0:
+            gen_kwargs.update(do_sample=True, temperature=args.temperature, top_p=0.9)
+        else:
+            # 贪心解码：把采样相关参数显式置空，避免 transformers 打印无害警告
+            gen_kwargs.update(do_sample=False, temperature=None, top_p=None, top_k=None)
         with torch.no_grad():
-            gen = model.generate(**inputs, max_new_tokens=args.max_new_tokens,
-                                 do_sample=args.temperature > 0, temperature=max(args.temperature, 1e-5),
-                                 top_p=0.9, pad_token_id=tok.pad_token_id)
+            gen = model.generate(**inputs, **gen_kwargs)
         reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
         print("小忆：" + reply)
+        ok, obj, reason = parse_and_validate(reply)
+        if obj is not None and not ok:
+            print(f"  ⚠ 工具校验未通过（{reason}），软件端不会执行这条指令。")
         history += [{"role": "user", "content": q}, {"role": "assistant", "content": reply}]
 
 

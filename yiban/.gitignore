@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Training outputs and logs
+outputs/
+*.log
+
+# Environment files
+.env
+.env.*

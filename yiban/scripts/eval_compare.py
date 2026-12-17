@@ -33,7 +33,7 @@ MD_RE = re.compile(r"(\*\*|^#{1,3}\s|\|.*\|.*\||```)", re.M)
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b"))
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
     p.add_argument("--split", default="test")
     p.add_argument("--max_new_tokens", type=int, default=220)
     p.add_argument("--limit", type=int, default=0)
@@ -160,7 +160,7 @@ def main():
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
     print("加载基座模型 ...")
-    base = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16,
+    base = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
                                                  attn_implementation="sdpa", trust_remote_code=True)
     if torch.cuda.is_available():
         base = base.cuda()

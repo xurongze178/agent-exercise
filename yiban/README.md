@@ -7,13 +7,13 @@
 
 ## 〇、最快上手：怎么把它跑起来（3 种方式）
 
-> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-1.5B-Instruct`、`yiban/outputs/adapter_1.5b`），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
+> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-1.5B-Instruct`、`yiban/outputs/adapter_1.5b_v2`），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
 
 ### 方式 1：命令行试聊（最直观，推荐先玩这个）
 双击 `yiban/1-chat-demo.bat`（或在终端执行）：
 ```bash
 cd "C:/Users/Lenovo/Desktop/Agent exercise/yiban"
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v2
 ```
 看到 `您：` 就可以打字对话了。试试：
 - `明早八点提醒我吃药` → 应输出一段 JSON 工具调用
@@ -57,7 +57,7 @@ python scripts/demo_client.py
 |---|---|---|
 | **基座模型** | 别人已经用海量文字训练好的通用大模型，像“刚毕业的大学生” | 通义千问 Qwen2.5-1.5B-Instruct（1.5B = 15 亿参数） |
 | **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 1000 条对话训练 |
-| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_1.5b/` 就是我们的补丁，只有几十 MB |
+| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_1.5b_v2/` 就是我们的补丁，只有几十 MB |
 | **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（服务价目、FAQ 文档） |
 
 **为什么评委看重“个人训练”？** 上一版只是“调接口 + 写提示词”，模型不认识我们的平台、记不住老人、也不会按我们的安全规范说话。现在我们自己造数据、自己训适配器、自己评测，回答风格、工具调用、安全红线都是“练出来的”，这是可验证、可复现的技术壁垒。
@@ -88,6 +88,7 @@ yiban/
 │   ├── infer.py                    # 命令行试聊
 │   ├── api_server.py               # HTTP 接口（软件/机器人调用）
 │   ├── demo_client.py              # 接口演示客户端（7 条典型请求）
+│   ├── tool_guard.py               # 推理兜底：拦截编造的工具/错误参数
 │   └── pdl.py                      # 多线程下载器（网络慢时下模型用）
 ├── 1-chat-demo.bat                 # 双击：命令行试聊
 ├── 2-api-server.bat                # 双击：启动接口服务
@@ -114,21 +115,21 @@ python scripts/validate_data.py
 
 ### 第 2 步：训练适配器（1.5B）
 ```bash
-python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --epochs 3 --out outputs/adapter_1.5b
+python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --epochs 3 --out outputs/adapter_1.5b_v2
 ```
 - 显存约 5-6 GB，RTX 5060 8GB 能跑；有效 batch = batch 1 × 梯度累积 8。
-- 终端会打印 `trainable params: ...`（可训练参数只占约 1%），最后保存适配器到 `outputs/adapter_1.5b/`。
+- 终端会打印 `trainable params: ...`（可训练参数只占约 1%），最后保存适配器到 `outputs/adapter_1.5b_v2/`。
 - 想快速冒烟测试：加 `--max_steps 20 --out outputs/smoke`。
 
 ### 第 3 步：对比评测
 ```bash
-python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b --split test
+python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v2 --split test
 ```
 输出 `outputs/eval_test.json`（基座 vs 微调的各类合格率）和 `outputs/eval_test_samples.jsonl`（每条回答对照，写报告用）。
 
 ### 第 4 步：试聊
 ```bash
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v2
 ```
 可以输入 `/memory 姓名王秀兰，78岁；孙女朵朵6岁；不吃香菜` 体验“个人记忆”。
 
@@ -157,7 +158,7 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 | 老化记录 | 无 | **`log_aging_record / query_aging_record`**，追踪睡眠/走路/胃口/情绪变化 |
 | 阿尔兹海默 | 仅 MRI 多模态“看图说话” | **对话 + 记忆小测 + 老化记录 → 三级风险提示（正常老化/需关注/建议就医），不确诊** |
 | 安全 | 提示词约束 | 数据层面强制：高风险 100% 含“呼叫/120 + 联系家属/医生”，0 剂量、0 绝对承诺 |
-| 评测 | 无 | **基座 vs 微调对比评测报告**，可复现 |
+| 评测 | 无 | **基座 vs 微调对比评测报告**，可复现；v2 综合合格率 39.2% → 76.7% |
 
 ---
 

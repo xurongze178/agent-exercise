@@ -24,6 +24,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE, fmt_time
+from tool_guard import parse_and_validate
 
 STATE = {}
 
@@ -32,7 +33,7 @@ def load(model_path, adapter):
     tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=torch.bfloat16,
+    model = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.bfloat16,
                                                  attn_implementation="sdpa", trust_remote_code=True)
     if adapter:
         from peft import PeftModel
@@ -63,14 +64,13 @@ def chat(messages, memory="暂无", now=None, max_new_tokens=200):
         gen = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                              pad_token_id=tok.pad_token_id)
     reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
-    is_tool, tool_call = False, None
-    try:
-        obj = json.loads(reply)
-        if isinstance(obj, dict) and "tool" in obj and "arguments" in obj:
-            is_tool, tool_call = True, obj
-    except Exception:
-        pass
-    return {"reply": reply, "is_tool_call": is_tool, "tool_call": tool_call}
+    is_tool, obj, reason = parse_and_validate(reply)
+    out = {"reply": reply, "is_tool_call": bool(is_tool), "tool_call": obj if is_tool else None}
+    if obj is not None and not is_tool:
+        # 模型想调工具但校验失败：告诉软件端不要执行，并说明原因
+        out["tool_blocked"] = True
+        out["block_reason"] = reason
+    return out
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -112,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b"))
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
     p.add_argument("--no_adapter", action="store_true")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)

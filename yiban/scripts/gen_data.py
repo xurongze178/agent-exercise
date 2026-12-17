@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from datagen import (platform_faq, health_daily, high_risk, tool_call, memory_personal,
                      aging_record, ad_screening, chitchat_identity, boundary_safety,
-                     extra_pool, child_pool)
+                     extra_pool, child_pool, v2_pool)
 from datagen.common import system_content
 
 MODULES = {
@@ -34,9 +34,10 @@ MODULES = {
 }
 
 QUOTA = {
-    "train": {"platform_faq": 140, "health_daily": 150, "high_risk": 140, "tool_call": 220,
-              "memory_personal": 100, "aging_record": 70, "ad_screening": 80,
-              "chitchat_identity": 50, "boundary_safety": 50},
+    # v2 配额：给 memory / ad_screening / boundary_safety / tool_call 加量，压缩 platform / health
+    "train": {"platform_faq": 110, "health_daily": 120, "high_risk": 140, "tool_call": 225,
+              "memory_personal": 115, "aging_record": 70, "ad_screening": 90,
+              "chitchat_identity": 50, "boundary_safety": 80},
     "dev": {"platform_faq": 17, "health_daily": 18, "high_risk": 17, "tool_call": 26,
             "memory_personal": 12, "aging_record": 8, "ad_screening": 10,
             "chitchat_identity": 6, "boundary_safety": 6},
@@ -87,7 +88,7 @@ def build_pool():
     rng = random.Random(20261216)
     pool = {}
     for cat, mod in MODULES.items():
-        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng)
+        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng) + v2_pool.build(cat, rng)
         items = [s for s in items if s["_meta"]["category"] == cat]
         seen, uniq = set(), []
         for s in items:
@@ -166,6 +167,11 @@ def main():
     pool = build_pool()
     print("候选池：", {k: len(v) for k, v in pool.items()}, "合计", sum(len(v) for v in pool.values()))
     used = set()
+    frozen = ROOT / "data" / "sft" / "test_frozen.jsonl"
+    if frozen.exists():
+        for line in open(frozen, encoding="utf-8"):
+            used.add("".join(m["content"] for m in json.loads(line)["messages"] if m["role"] == "user"))
+        print("已冻结测试集问句数：", len(used))
     picked = {
         "dev": take_split(pool, QUOTA["dev"], used, random.Random(20261217), CHILD_DEV),
         "test": take_split(pool, QUOTA["test"], used, random.Random(20261218), CHILD_DEV),

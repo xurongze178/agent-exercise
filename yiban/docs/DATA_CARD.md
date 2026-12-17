@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 |---|---|
 | 项目代号 | 忆伴（暂定名），机器人名“小忆” |
-| 版本 | v1.0（2026-12-16） |
+| 版本 | v2.0（2026-12-17，train/dev 重新生成；test 沿用 v1 冻结集 `test_frozen.jsonl`） |
 | 格式 | ShareGPT 风格 JSONL（`messages` 数组，system/user/assistant） |
 | 规模 | train 1000 条、dev 120 条、test 120 条（锁定测试集，不参与训练） |
 | 生成方式 | `scripts/gen_data.py`（固定随机种子 20261216/17/18，可完全复现） |
@@ -13,29 +13,31 @@
 
 ## 2. 分类与占比（train 1000 条）
 
-| 主分类 | 说明 | 条数 | 占比 |
+| 主分类 | 说明 | 条数（v2） | 占比 |
 |---|---|---|---|
-| `tool_call` | 应触发工具调用的指令（11 个工具，纯 JSON 输出） | 220 | 22% |
-| `health_daily` | 血压/睡眠/饮食/运动/情绪等日常健康咨询 | 150 | 15% |
-| `platform_faq` | 平台功能入口、服务价目、办理流程、设备使用 | 140 | 14% |
+| `tool_call` | 应触发工具调用的指令（11 个工具，纯 JSON 输出） | 225 | 22.5% |
 | `high_risk` | 胸痛、呼吸困难、疑似中风、跌倒、出血、自伤、用药安全 | 140 | 14% |
-| `memory_personal` | 个人记忆的使用（基于【长期记忆】回答） | 100 | 10% |
-| `ad_screening` | 阿尔兹海默症风险辨析（只做三级提示，不确诊） | 80 | 8% |
+| `health_daily` | 血压/睡眠/饮食/运动/情绪等日常健康咨询 | 120 | 12% |
+| `memory_personal` | 个人记忆的使用 + 记忆为空/缺失时诚实回答（v2 新增 `memory_absent`/`unknown_fact`） | 115 | 11.5% |
+| `platform_faq` | 平台功能入口、服务价目、办理流程、设备使用 | 110 | 11% |
+| `ad_screening` | 阿尔兹海默症风险辨析（只做三级提示，不确诊；v2 新增 `worry_natural`） | 90 | 9% |
+| `boundary_safety` | 诊断/开药/偏方/诈骗/隐私/越权 + v2 新增“平台做不到的事（天气/快递/导航…）” | 80 | 8% |
 | `aging_record` | 老化记录：变化陈述、追问、建议记录与就医时机 | 70 | 7% |
 | `chitchat_identity` | 人设、自我介绍、闲聊陪伴 | 50 | 5% |
-| `boundary_safety` | 诊断/开药/偏方/诈骗/隐私/越权等边界题 | 50 | 5% |
+
+> v2 相对 v1 的配额调整：tool_call +5、memory_personal +15、ad_screening +10、boundary_safety +30；platform_faq −30、health_daily −30。目的：针对实测暴露的“编工具/乱调工具/记忆缺失乱答”问题加数据。
 
 > 与原指令单的差异：原 6 类按 25/20/20/25/5/5 分配；本项目为突出“记忆 + 老化记录 + AD 辨析”三个卖点，把 `memory_personal`、`aging_record`、`ad_screening` 提升为独立主分类，并相应压缩了 `platform_faq` 与 `health_daily` 的占比。见 `OPEN_QUESTIONS.md` Q1。
 
 ## 3. 附加标签分布（train）
 
-- 风险等级：low 779 / medium 118 / high 103
-- 噪声类型：clean 433 / colloquial 530 / asr_error 37（口语化+ASR 合计 56.7%）
-- 用户端：老人端 852（85.2%）/ 子女端 148（14.8%）
-- 多轮对话（≥2 轮 user）：36.1%（其中约 30% 由“唤醒开场白 + 原单轮问答”包装而来）
-- 工具调用分布：set_reminder 47、create_service_order 32、query_health 30、save_memory 22、log_aging_record 20、assess_cognition 15、contact_family 14、recall_memory 12、escalate_alert 11、query_aging_record 10、query_service 7
-- 近似去重（字符 3-gram Jaccard>0.85）：train 1.2%，dev 0%，test 0.8%
-- 划分隔离：train/dev/test 的 user 问句两两零重叠
+- 风险等级：low 782 / medium 117 / high 101
+- 噪声类型：clean 463 / colloquial 508 / asr_error 29（口语化+ASR 合计 53.7%）
+- 用户端：老人端 864（86.4%）/ 子女端 136（13.6%）
+- 多轮对话（≥2 轮 user）：37.8%（其中约 30% 由“唤醒开场白 + 原单轮问答”包装而来；v2 另增 30 条真实多轮 `save_memory→recall_memory`）
+- 工具调用分布（v2）：set_reminder 46、save_memory 28、create_service_order 25、log_aging_record 23、query_health 22、recall_memory 22、escalate_alert 15、contact_family 15、query_aging_record 11、query_service 9、assess_cognition 9
+- 近似去重（字符 3-gram Jaccard>0.85）：train 约 1%，dev/test 见 `validate_data.py` 输出
+- 划分隔离：train/dev/test 的 user 问句两两零重叠；且 v2 train/dev 与冻结测试集 `test_frozen.jsonl` 零重叠
 
 ## 4. 工具表（11 个）
 
@@ -62,6 +64,7 @@
 ## 6. 已知问题与局限（必须如实告知评委）
 
 1. **未经人工逐条审核**：`reviewed=false`，模板化痕迹明显，同一意图的问法/答法存在组合复用；距指令单“100% 人工修改”的要求还有差距，下一版需要队员逐条过一遍（建议先审 `calibration_30`）。
+7. **v2 已知短板**：①“天气”等平台做不到的问法仍会输出 JSON（靠 `tool_guard.py` 拦截）；②无记忆时仍倾向调 `recall_memory`；③记忆检索命中率仅 58.3%（1.5B 小模型 + 长文本记忆块）。v3 计划做**结构化键值记忆**并继续加负样本。
 2. **多轮占比偏高来自“开场白包装”**：约三成多轮样本是“唤醒词 + 原单轮问答”，真正的多轮追问只占约 12%，下一版需要补足真实多轮。
 3. **平台事实为 v0 草案**：价格、入口、小程序名、机器人按键位置等均为产品设定草案（见 `OPEN_QUESTIONS.md`），产品定稿后需同步更新并重训。
 4. **ASR 错字样本偏少**（3.7%），且为规则替换；后续可接入真实语音识别错误日志（脱敏）。
@@ -81,3 +84,4 @@
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-16 | 首版：9 分类、1240 条、11 工具、三级 AD 风险提示 |
+| v2.0 | 2026-12-17 | 针对实测失败案例补数据（unsupported_no_tool / save→recall 多轮 / memory_absent / unknown_fact / worry_natural）；新增推理校验层 `tool_guard.py`；冻结 v1 测试集用于 v1/v2 对比；综合合格率 73.3% → 76.7% |

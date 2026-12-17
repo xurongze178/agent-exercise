@@ -1,0 +1,28 @@
+{
+  "args": {
+    "model": "D:/yiban_models/Qwen2.5-1.5B-Instruct",
+    "data_dir": "C:\\Users\\Lenovo\\Desktop\\Agent exercise\\yiban\\data\\sft",
+    "out": "outputs/adapter_1.5b_v2",
+    "epochs": 2.0,
+    "lr": 0.0002,
+    "max_len": 640,
+    "batch": 2,
+    "grad_accum": 4,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "load_4bit": false,
+    "seed": 42,
+    "max_steps": -1
+  },
+  "train_loss": 1.1804564723968505,
+  "eval": {
+    "eval_loss": 1.1538817882537842,
+    "eval_runtime": 12.8816,
+    "eval_samples_per_second": 9.316,
+    "eval_steps_per_second": 4.658,
+    "epoch": 2.0
+  },
+  "train_seconds": 1767.2,
+  "steps": 250
+}
