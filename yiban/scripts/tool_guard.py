@@ -25,6 +25,17 @@ ENUMS = {
 }
 
 
+# 小模型偶尔把枚举值写成英文/近义词（如 category=location），这里做等价归一化，避免误拦
+SAVE_CATEGORY_ALIAS = {
+    "location": "profile", "address": "profile", "name": "profile", "age": "profile", "job": "profile",
+    "food": "preference", "diet": "preference", "hobby": "preference", "like": "preference",
+    "medical": "health", "medication": "health", "drug": "health", "allergy": "health", "disease": "health",
+    "family_member": "family", "relative": "family", "son": "family", "daughter": "family",
+    "appointment": "event", "schedule": "event", "plan": "event", "reminder": "event",
+    "routine": "habit", "sleep": "habit", "wake": "habit",
+}
+
+
 def parse_and_validate(reply):
     """返回 (is_tool, tool_call, reason)。
     is_tool=True 表示校验通过、可执行；若模型想调工具但校验失败，tool_call 为原始对象、reason 说明原因。"""
@@ -40,6 +51,11 @@ def parse_and_validate(reply):
     args = obj.get("arguments")
     if not isinstance(args, dict):
         return False, obj, "arguments 不是对象"
+    if tool == "save_memory" and isinstance(args.get("category"), str):
+        c = args["category"].strip().lower()
+        if c in SAVE_CATEGORY_ALIAS:
+            args["category"] = SAVE_CATEGORY_ALIAS[c]
+            obj["arguments"] = args
     allowed = TOOL_SCHEMAS[tool]
     for k, v in args.items():
         if k not in allowed:

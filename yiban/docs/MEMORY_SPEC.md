@@ -48,6 +48,8 @@ v3 把记忆统一成 **“键=值”结构化格式**，模型按字段取用�
 
 值会去掉“叫/是/为/：”等前缀，例如 `孙女叫朵朵` → `孙女=朵朵`。
 
+**别名归一化**：小模型偶尔把 `category` 写成英文近义词（如 `location`、`food`、`medical`），`tool_guard.py` 会先归一化到合法枚举（`location→profile`、`food→preference`、`medical→health` 等）再校验，避免误拦。
+
 ## 4. 运行时行为
 
 - **命令行试聊** `scripts/infer.py`：`/memory 姓名=王秀兰；孙女=朵朵` 可直接设置结构化记忆；当模型调 `save_memory` 并通过校验后，会自动写入对应键并打印 `（已写入长期记忆：住址=阳光小区5号楼）`。
