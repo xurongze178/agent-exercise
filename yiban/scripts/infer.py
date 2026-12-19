@@ -24,7 +24,7 @@ from memory_store import apply_save
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
     p.add_argument("--no_adapter", action="store_true")
     p.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     p.add_argument("--memory", default="暂无")

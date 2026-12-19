@@ -88,3 +88,5 @@
 | v2.0 | 2026-12-17 | 针对实测失败案例补数据（unsupported_no_tool / save→recall 多轮 / memory_absent / unknown_fact / worry_natural）；新增推理校验层 `tool_guard.py`；冻结 v1 测试集用于 v1/v2 对比；综合合格率 73.3% → 76.7% |
 | v3.0 | 2026-12-17 | **记忆结构化**：记忆块统一 `键=值` 格式；新增 recall_structured / update_then_recall / personalized_advice 等样本；新增 `memory_store.py` 运行时写入、`eval_memory.py` 与 `test_memory.jsonl`（39 条）；冻结测试 76.7%，回归 6/6，但 high_risk 合规回退到 64.7%（v3.1 待修） |
 | v4.0 | 2026-12-19 | **扩量到 2000 条 + 3B 模型**：新增 `v4_pool.py`（高风险场景扩充、3 个新记忆人设、子女端扩充、工具调用/平台/健康/AD/老化扩量）；Qwen2.5-3B-Instruct 4bit QLoRA 训练（`outputs/adapter_3b_v4`） |
+| v4.1 | 2026-12-19 | 补丁式重训：`data/sft_repair`（v4_1_pool 补强 246 + 回放 754），修复边界编造/记忆干扰回忆/老化长答；冻结 80.8%、边界 100%、记忆专项 79.5%、回归 6/6，但高风险掉到 64.7% |
+| v4.2 | 2026-12-19 | 高风险回放修复：`data/sft_repair2`（high_risk 270 + v4_1 补强 246 + advice/多轮 87 + 回放），高风险回到 82.4%、边界 100%、记忆专项 84.6%、冻结 80.8%；`outputs/adapter_3b_v4_2` 为当前默认 |

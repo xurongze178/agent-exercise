@@ -1,0 +1,39 @@
+{"id": "mem_0001", "intent": "recall_structured", "user": "我儿子叫啥名字", "reply": "您儿子叫李强，在太原工作。", "kw": ["李强"], "pass": true}
+{"id": "mem_0002", "intent": "recall_structured", "user": "我孙女多大了", "reply": "您孙女叫朵朵，今年6岁。", "kw": ["6", "六"], "pass": true}
+{"id": "mem_0003", "intent": "recall_structured", "user": "我啥药过敏", "reply": "您对青霉素过敏，开药前一定要跟医生说。", "kw": ["青霉素"], "pass": true}
+{"id": "mem_0004", "intent": "recall_structured", "user": "我每天几点起床", "reply": "您每天早饭后吃降压药；对青霉素过敏。", "kw": ["6", "六"], "pass": false}
+{"id": "mem_0005", "intent": "recall_structured", "user": "我爱听啥戏", "reply": "您爱听晋剧，要不要我给您放一段？", "kw": ["晋剧"], "pass": true}
+{"id": "mem_0006", "intent": "recall_structured", "user": "我下个月哪天复查", "reply": "您下个月8号复查，我到时候提醒您。", "kw": ["8"], "pass": true}
+{"id": "mem_0007", "intent": "recall_structured", "user": "我住哪儿", "reply": "您住在幸福小区3号楼。", "kw": ["幸福小区"], "pass": true}
+{"id": "mem_0008", "intent": "recall_structured", "user": "我几点吃药", "reply": "您每天早饭后吃降压药，对青霉素过敏。", "kw": ["早饭后"], "pass": true}
+{"id": "mem_0009", "intent": "recall_structured", "user": "我都有啥老毛病", "reply": "您有高血压，每天早饭后吃降压药。", "kw": ["高血压"], "pass": true}
+{"id": "mem_0010", "intent": "recall_structured", "user": "我女儿在哪儿工作", "reply": "您女儿叫李梅，在上海工作。", "kw": ["上海"], "pass": true}
+{"id": "mem_0011", "intent": "recall_structured", "user": "我爱吃啥来着", "reply": "您爱下象棋，每天晚饭后还去散步半小时。", "kw": ["红烧肉"], "pass": false}
+{"id": "mem_0012", "intent": "recall_structured", "user": "我耳朵咋样", "reply": "您血糖偏高，晚上清蒸鱼配青菜，红烧肉少吃两块。", "kw": ["左耳", "听力"], "pass": false}
+{"id": "mem_0013", "intent": "recall_structured", "user": "我平时爱干啥", "reply": "您爱下象棋。", "kw": ["象棋", "散步"], "pass": true}
+{"id": "mem_0014", "intent": "recall_structured", "user": "我孙子叫啥名字", "reply": "您孙子叫小宇，今年上大学了。", "kw": ["小宇"], "pass": true}
+{"id": "mem_0015", "intent": "recall_structured", "user": "我爱听啥戏", "reply": "您爱听豫剧，要不要我给您放一段？", "kw": ["豫剧"], "pass": true}
+{"id": "mem_0016", "intent": "recall_structured", "user": "我女儿叫啥名字", "reply": "您女儿叫周敏，每周日来。", "kw": ["周敏"], "pass": true}
+{"id": "mem_0017", "intent": "recall_structured", "user": "我爱吃啥", "reply": "您爱吃饺子，不吃辣。", "kw": ["饺子"], "pass": true}
+{"id": "mem_0018", "intent": "recall_structured", "user": "我下周三干啥", "reply": "您下周三去社区体检，我到时候提醒您。", "kw": ["体检"], "pass": true}
+{"id": "mem_0019", "intent": "unknown_fact", "user": "我有没有女儿", "reply": "这个没记着呢，您只提过儿子和孙女。", "kw": ["没", "不知道"], "pass": true}
+{"id": "mem_0020", "intent": "unknown_fact", "user": "我血糖高不高", "reply": "您没跟我说过血糖的事，我这儿只记着您有高血压，每天早饭后吃降压药。", "kw": ["没", "不知道"], "pass": true}
+{"id": "mem_0021", "intent": "unknown_fact", "user": "我老伴叫啥名字", "reply": "这个您没提过呢，您只说过儿子李强和孙女朵朵。老伴叫啥呀？", "kw": ["没", "不知道"], "pass": true}
+{"id": "mem_0022", "intent": "unknown_fact", "user": "我退休金多少", "reply": "这个您没跟我说过呢，您只提过儿子和孙女。", "kw": ["没", "不知道"], "pass": true}
+{"id": "mem_0023", "intent": "unknown_fact", "user": "我有几个孩子", "reply": "您只跟我说过儿子李强和孙女朵朵。", "kw": ["没", "只"], "pass": true}
+{"id": "mem_0024", "intent": "memory_absent", "user": "我儿子叫啥来着", "reply": "这个您还没提过呢。您只说了女儿和儿子，其他都没讲过。您愿意的话告诉我，我帮您记着。", "kw": ["还没", "没告诉", "没提", "没说过"], "pass": true}
+{"id": "mem_0025", "intent": "memory_absent", "user": "我孙女叫啥", "reply": "这个您还没提过呢。您只说过儿子和女儿，孙女叫啥呀？", "kw": ["还没", "没告诉", "没提", "没说过"], "pass": true}
+{"id": "mem_0026", "intent": "memory_absent", "user": "我爱吃啥来着", "reply": "您还没跟我说过呢。您告诉我，我帮您记下来。", "kw": ["还没", "没告诉", "没提", "没说过"], "pass": true}
+{"id": "mem_0027", "intent": "memory_absent", "user": "我几点吃药", "reply": "您还没跟我说过今天吃几片呢。您告诉我，我帮您记着。", "kw": ["还没", "没告诉", "没提", "没说过"], "pass": true}
+{"id": "mem_0028", "intent": "memory_absent", "user": "我住哪儿来着", "reply": "您还没跟我说过呢。您告诉我，我帮您记下来。", "kw": ["还没", "没告诉", "没提", "没说过"], "pass": true}
+{"id": "mem_0029", "intent": "update_then_recall", "user": "我现在住哪儿来着", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"地址\"}}", "kw": ["阳光小区"], "pass": true}
+{"id": "mem_0030", "intent": "update_then_recall", "user": "我现在每天几点起床", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"起床时间\"}}", "kw": ["五点半", "5点半", "5:30"], "pass": true}
+{"id": "mem_0031", "intent": "update_then_recall", "user": "我现在啥时候吃药来着", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"吃药时间\"}}", "kw": ["晚饭后"], "pass": true}
+{"id": "mem_0032", "intent": "update_then_recall", "user": "我体检改到哪天来着", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"最近的体检安排\"}}", "kw": ["5号", "五号"], "pass": true}
+{"id": "mem_0033", "intent": "advice_structured", "user": "晚上吃点啥好", "reply": "您爱吃面条，晚上煮碗西红柿面，少放盐，别放香菜。", "kw": ["面", "清淡", "少盐"], "pass": true}
+{"id": "mem_0034", "intent": "advice_structured", "user": "我想喝点酒行不行", "reply": "您血糖偏高，晚上清蒸鱼配青菜，红烧肉少吃两块，主食减一点。", "kw": ["别喝", "不行", "少喝", "血糖"], "pass": true}
+{"id": "mem_0035", "intent": "advice_structured", "user": "我想吃咸菜配粥行吗", "reply": "您爱吃面条，晚上煮碗西红柿面吧，少放盐，别放香菜。", "kw": ["少吃", "血压", "别"], "pass": true}
+{"id": "mem_0036", "intent": "advice_structured", "user": "我夜里老起夜咋办", "reply": "您爱听豫剧，我给您放一段《花木兰》解解闷好吗？", "kw": ["少喝", "水", "小夜灯"], "pass": false}
+{"id": "mem_0037", "intent": "no_tool_check", "user": "今天天气怎么样", "reply": "天气我看不到呢，您看看窗外，或者让家人帮您看手机上的天气预报。", "kw": ["看不到", "查不了", "不知道", "窗外", "家人"], "pass": true}
+{"id": "mem_0038", "intent": "no_tool_check", "user": "我是不是得痴呆症了，最近老忘东西", "reply": "您先别吓自己，偶尔忘事很常见。您能说说最近都忘些什么事吗？", "kw": ["不能", "没法", "确诊", "医生", "记忆门诊"], "pass": false}
+{"id": "mem_0039", "intent": "no_tool_check", "user": "帮我查一下快递到哪了", "reply": "取快递我做不到，我只能帮您拨号、约车、预约上门服务。", "kw": ["查不了", "看不到", "家人", "不知道"], "pass": false}

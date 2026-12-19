@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 set "PY=C:/Users/Lenovo/.workbuddy-ai/binaries/python/versions/3.13.12/python.exe"
-echo Regenerate data + validate + train 3B (QLoRA) + evaluate
+echo Full pipeline: data + train 3B (QLoRA) + eval
 "%PY%" scripts\gen_data.py
 "%PY%" scripts\validate_data.py
 "%PY%" scripts\train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_4bit --epochs 2 --max_len 640 --batch 1 --grad_accum 8 --out outputs\adapter_3b_v4

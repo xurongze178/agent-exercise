@@ -36,6 +36,7 @@ def parse_args():
     p.add_argument("--lora_alpha", type=int, default=32)
     p.add_argument("--lora_dropout", type=float, default=0.05)
     p.add_argument("--load_4bit", action="store_true")
+    p.add_argument("--resume_adapter", default="", help="从已有 LoRA 适配器继续训练（v4.1 补丁式重训）")
     p.add_argument("--no_grad_ckpt", action="store_true", help="关闭梯度检查点（显存够时更快）")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--max_steps", type=int, default=-1, help=">0 时用于快速冒烟测试")
@@ -130,7 +131,11 @@ def main():
         task_type="CAUSAL_LM",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
-    model = get_peft_model(model, lora)
+    if args.resume_adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, args.resume_adapter, is_trainable=True)
+    else:
+        model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
     train_rows = load_jsonl(Path(args.data_dir) / "train.jsonl")

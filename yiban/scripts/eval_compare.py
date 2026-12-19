@@ -33,7 +33,7 @@ MD_RE = re.compile(r"(\*\*|^#{1,3}\s|\|.*\|.*\||```)", re.M)
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
+    p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
     p.add_argument("--split", default="test")
     p.add_argument("--max_new_tokens", type=int, default=220)
     p.add_argument("--limit", type=int, default=0)

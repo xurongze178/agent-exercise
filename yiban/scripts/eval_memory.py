@@ -23,11 +23,19 @@ SFT = ROOT / "data" / "sft"
 
 
 @torch.no_grad()
-def run(model, tok, rows, metas, max_new_tokens=160):
+def run(model, tok, rows, metas, max_new_tokens=160, inject=False):
     outs = []
     model.eval()
-    for r in rows:
+    for r, meta in zip(rows, metas):
         msgs = [m for m in r["messages"] if m["role"] != "assistant"]
+        if inject:
+            from memory_retrieve import retrieve, hint_text
+            sysmsg = msgs[0]["content"]
+            mem = sysmsg.split("【长期记忆】")[-1]
+            last_user = [m["content"] for m in msgs if m["role"] == "user"][-1]
+            hint = hint_text(retrieve(mem, last_user))
+            if hint:
+                msgs = [{"role": "system", "content": sysmsg + hint}] + msgs[1:]
         prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
         inputs = tok(prompt, return_tensors="pt", add_special_tokens=False).to(model.device)
         gen = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
@@ -70,10 +78,11 @@ def summarize(metas, preds):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v3"))
+    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
     ap.add_argument("--tag", default="v3")
     ap.add_argument("--no_base", action="store_true", help="跳过基座模型（只评微调后）")
     ap.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
+    ap.add_argument("--inject_retrieval", action="store_true", help="运行时检索提示注入（v4.1 记忆检索分离）")
     args = ap.parse_args()
     rows = [json.loads(l) for l in open(SFT / "test_memory.jsonl", encoding="utf-8")]
     metas = [json.loads(l) for l in open(SFT / "test_memory_meta.jsonl", encoding="utf-8")]
@@ -94,12 +103,12 @@ def main():
         base = base.cuda()
     report = {"adapter": args.adapter, "n": len(rows)}
     if not args.no_base:
-        pred_base = run(base, tok, rows, metas)
+        pred_base = run(base, tok, rows, metas, inject=args.inject_retrieval)
         report["base"] = summarize(metas, pred_base)
     tuned = PeftModel.from_pretrained(base, args.adapter)
     if torch.cuda.is_available():
         tuned = tuned.cuda()
-    pred = run(tuned, tok, rows, metas)
+    pred = run(tuned, tok, rows, metas, inject=args.inject_retrieval)
     report[args.tag] = summarize(metas, pred)
     out = ROOT / "outputs" / f"eval_memory_{args.tag}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

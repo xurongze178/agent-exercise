@@ -48,7 +48,7 @@ def generate(model, tok, msgs, max_new_tokens=160):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v3"))
+    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
     ap.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     args = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)

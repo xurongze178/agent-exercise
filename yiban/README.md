@@ -7,13 +7,13 @@
 
 ## 〇、最快上手：怎么把它跑起来（3 种方式）
 
-> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-3B-Instruct`、`yiban/outputs/adapter_3b_v4`（4bit 加载，显存约 3.5GB）），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
+> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-3B-Instruct`、`yiban/outputs/adapter_3b_v4_2`（4bit 加载，显存约 3.5GB）），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
 
 ### 方式 1：命令行试聊（最直观，推荐先玩这个）
 双击 `yiban/1-chat-demo.bat`（或在终端执行）：
 ```bash
 cd "C:/Users/Lenovo/Desktop/Agent exercise/yiban"
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4 --load_4bit
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit
 ```
 看到 `您：` 就可以打字对话了。试试：
 - `明早八点提醒我吃药` → 应输出一段 JSON 工具调用
@@ -58,7 +58,8 @@ python scripts/demo_client.py
 - 模型：Qwen2.5-3B-Instruct，4bit QLoRA（NF4），LoRA r=16，可训练参数 29.9M（0.96%），2 epoch / 500 步 / 84 分钟，train_loss 0.8526、eval_loss 0.5705。
 - 冻结测试集：综合合格率 **78.3%**（v1 73.3 → v2 76.7 → v3 76.7 → v4 78.3）；其中高风险合规 **88.2%**、AD 合规 **80%**、工具调用 **88.5%** 均为历代最高。
 - 结构化记忆专项（39 条）：**74.4%**（基座 53.8 → v2 69.2 → v3 61.5 → v4 74.4）。
-- 已知短板：记忆"按字段回忆"仍会答串（66.7%），冻结集（旧自由文本记忆）只有 41.7%；边界安全 66.7%（有 1 条把"签字"编出了盖章流程）；回归 5/6（"先存儿子李强再问"时 3B 编了"女儿小芳"）。详见 `docs/EVAL_REPORT.md` v4 章节。
+- 后续修复：v4.1（补强边界拒绝/记忆干扰回忆/先存后问/老化短答）→ v4.2（高风险回放 + 建议/更新补强）。最终 **v4.2**：冻结测试 **80.8%**、高风险合规 **82.4%**、边界安全 **100%**、记忆专项 **84.6%**（recall 83.3%、unknown 100%、absent 100%、update 100%、advice 75%）、回归 5/6（"痴呆担忧"一例未带"不能确诊"字样，属话术偏软）。
+- 已知短板：记忆"按字段回忆"仍偶有答串（83.3%），冻结集（旧自由文本记忆）66.7%；详见 `docs/EVAL_REPORT.md` v4 / v4.1 / v4.2 章节。
 - 启动 3B 版只需在命令后加 `--load_4bit`（已写进 bat）；想用回 1.5B 版把 `--model` 换成 `D:/yiban_models/Qwen2.5-1.5B-Instruct`、`--adapter outputs/adapter_1.5b_v3` 并去掉 `--load_4bit`。
 
 ## 一、先搞懂 4 个词（答辩被问到能答上来）
@@ -67,7 +68,7 @@ python scripts/demo_client.py
 |---|---|---|
 | **基座模型** | 别人已经用海量文字训练好的通用大模型，像“刚毕业的大学生” | 通义千问 Qwen2.5-3B-Instruct（3B = 30 亿参数；v1-v3 用的是 1.5B） |
 | **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 1000 条对话训练 |
-| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_3b_v4/` 就是 3B 版补丁（约 120MB，4bit QLoRA 训练）；1.5B 版在 `adapter_1.5b_v3/` |
+| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_3b_v4_2/` 就是 3B 版补丁（约 120MB，4bit QLoRA 训练；v4 → v4.1 → v4.2 三轮修复后的最终版）；1.5B 版在 `adapter_1.5b_v3/` |
 | **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（服务价目、FAQ 文档） |
 
 **为什么评委看重“个人训练”？** 上一版只是“调接口 + 写提示词”，模型不认识我们的平台、记不住老人、也不会按我们的安全规范说话。现在我们自己造数据、自己训适配器、自己评测，回答风格、工具调用、安全红线都是“练出来的”，这是可验证、可复现的技术壁垒。
@@ -126,7 +127,7 @@ python scripts/validate_data.py
 
 ### 第 2 步：训练适配器（1.5B）
 ```bash
-python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_4bit --epochs 2 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_v4
+python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_4bit --epochs 2 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_v4_2
 ```
 - 显存约 5-6 GB，RTX 5060 8GB 能跑；有效 batch = batch 1 × 梯度累积 8。
 - 终端会打印 `trainable params: ...`（可训练参数只占约 1%），最后保存适配器到 `outputs/adapter_1.5b_v3/`。
@@ -134,19 +135,19 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 
 ### 第 3 步：对比评测
 ```bash
-python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4 --split test_frozen --load_4bit --no_base
+python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_frozen --load_4bit --no_base
 ```
 输出 `outputs/eval_test.json`（基座 vs 微调的各类合格率）和 `outputs/eval_test_samples.jsonl`（每条回答对照，写报告用）。
 
 ### 第 4 步：试聊
 ```bash
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4 --load_4bit
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit
 ```
 可以输入 `/memory 姓名=王秀兰；年龄=78；孙女=朵朵（6岁）；饮食=不吃香菜；过敏史=青霉素；用药=降压药（每天早饭后）` 体验“个人记忆”。
 
 ### 第 5 步：启动接口给软件/机器人调用
 ```bash
-python scripts/api_server.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4 --load_4bit --port 8000
+python scripts/api_server.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit --port 8000
 # 另开终端测试：
 curl -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"明早八点提醒我吃药\"}]}"
 ```
