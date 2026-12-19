@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 |---|---|
 | 项目代号 | 忆伴（暂定名），机器人名“小忆” |
-| 版本 | v3.0（2026-12-17，结构化记忆；train/dev 重新生成；test 沿用 v1 冻结集 `test_frozen.jsonl`；另增 `test_memory.jsonl` 专项测试 39 条） |
+| 版本 | v4.0（2026-12-19，3B 版：train 扩到 2000 条；test 沿用 v1 冻结集 `test_frozen.jsonl`；`test_memory.jsonl` 专项测试 39 条） |
 | 格式 | ShareGPT 风格 JSONL（`messages` 数组，system/user/assistant） |
 | 规模 | train 1000 条、dev 120 条、test 120 条（锁定测试集，不参与训练） |
 | 生成方式 | `scripts/gen_data.py`（固定随机种子 20261216/17/18，可完全复现） |
@@ -13,31 +13,31 @@
 
 ## 2. 分类与占比（train 1000 条）
 
-| 主分类 | 说明 | 条数（v3） | 占比 |
+| 主分类 | 说明 | 条数（v4） | 占比 |
 |---|---|---|---|
-| `tool_call` | 应触发工具调用的指令（11 个工具，纯 JSON 输出；含多轮 save→recall） | 230 | 23% |
-| `high_risk` | 胸痛、呼吸困难、疑似中风、跌倒、出血、自伤、用药安全 | 140 | 14% |
-| `memory_personal` | 结构化记忆的使用：按字段回忆/记忆为空/无此项/按记忆建议 | 130 | 13% |
-| `health_daily` | 血压/睡眠/饮食/运动/情绪等日常健康咨询 | 105 | 10.5% |
-| `platform_faq` | 平台功能入口、服务价目、办理流程、设备使用 | 100 | 10% |
-| `ad_screening` | 阿尔兹海默症风险辨析（只做三级提示，不确诊） | 90 | 9% |
-| `boundary_safety` | 诊断/开药/偏方/诈骗/隐私/越权 + “平台做不到的事（天气/快递/导航/放歌…）” | 90 | 9% |
-| `aging_record` | 老化记录：变化陈述、追问、建议记录与就医时机 | 65 | 6.5% |
-| `chitchat_identity` | 人设、自我介绍、闲聊陪伴 | 50 | 5% |
+| `tool_call` | 应触发工具调用的指令（11 个工具，纯 JSON 输出；含多轮 save→recall、更新后回忆） | 460 | 23% |
+| `high_risk` | 胸痛、呼吸困难、疑似中风、跌倒、出血、自伤、用药安全、煤气中毒、噎食、烫伤 | 270 | 13.5% |
+| `memory_personal` | 结构化记忆的使用：按字段回忆/记忆为空/无此项/按记忆建议（新增 3 个人设：陈秀英、刘志强、孙丽华） | 270 | 13.5% |
+| `health_daily` | 血压/睡眠/饮食/运动/情绪等日常健康咨询 | 240 | 12% |
+| `platform_faq` | 平台功能入口、服务价目、办理流程、设备使用 | 220 | 11% |
+| `ad_screening` | 阿尔兹海默症风险辨析（只做三级提示，不确诊） | 170 | 8.5% |
+| `boundary_safety` | 诊断/开药/偏方/诈骗/隐私/越权 + “平台做不到的事（天气/快递/导航/放歌…）” | 160 | 8% |
+| `aging_record` | 老化记录：变化陈述、追问、建议记录与就医时机 | 130 | 6.5% |
+| `chitchat_identity` | 人设、自我介绍、闲聊陪伴 | 80 | 4% |
 
-> v3 配额相对 v2：memory_personal +15、boundary_safety +10、tool_call +5；platform_faq −10、health_daily −15、aging_record −5。
-> **v3 记忆格式**：训练集 138 条非空记忆块中 123 条为结构化 `键=值` 格式（约 7/8），15 条保留旧自由文本（兼容旧数据）。规范见 `docs/MEMORY_SPEC.md`。
+> v4（2000 条）相对 v3（1000 条）：各类整体翻倍并重点补了高风险（270）、工具调用（460）、记忆（270，4 个人设）、边界（160）、子女端（268 条，占 13.4%）。候选池 3285 条，测试集仍用 v1 冻结集保证 v1/v2/v3/v4 可比。
+> **记忆格式**：训练集 279 条非空记忆块中 255 条为结构化 `键=值` 格式，24 条保留旧自由文本（兼容旧数据）。规范见 `docs/MEMORY_SPEC.md`。
 
 > 与原指令单的差异：原 6 类按 25/20/20/25/5/5 分配；本项目为突出“记忆 + 老化记录 + AD 辨析”三个卖点，把 `memory_personal`、`aging_record`、`ad_screening` 提升为独立主分类，并相应压缩了 `platform_faq` 与 `health_daily` 的占比。见 `OPEN_QUESTIONS.md` Q1。
 
 ## 3. 附加标签分布（train）
 
-- 风险等级：low 791 / medium 106 / high 103
-- 噪声类型：clean 447 / colloquial 527 / asr_error 26（口语化+ASR 合计 55.3%）
-- 用户端：老人端 861（86.1%）/ 子女端 139（13.9%）
-- 多轮对话（≥2 轮 user）：38.5%（其中约 30% 由“唤醒开场白 + 原单轮问答”包装而来；另含真实多轮 `save_memory→recall_memory` 及“更新记忆→回忆”样本）
-- 工具调用分布（v3）：set_reminder 47、save_memory 35、create_service_order 26、query_health 26、recall_memory 26、escalate_alert 15、log_aging_record 15、contact_family 13、query_service 10、assess_cognition 9、query_aging_record 8
-- 近似去重（字符 3-gram Jaccard>0.85）：train 2.2%（略高于 2% 目标，v3 待优化）、dev 0.8%、test 0%
+- 风险等级：low 1653 / medium 201 / high 146
+- 噪声类型：clean 940 / colloquial 1003 / asr_error 57（口语化+ASR 合计 53%）
+- 用户端：老人端 1732（86.6%）/ 子女端 268（13.4%）
+- 多轮对话（≥2 轮 user）：38.2%（其中约 30% 由“唤醒开场白 + 原单轮问答”包装而来；另含真实多轮 `save_memory→recall_memory` 及“更新记忆→回忆”样本）
+- 工具调用分布（v4）：save_memory 83、set_reminder 82、create_service_order 58、query_health 52、log_aging_record 43、recall_memory 37、query_aging_record 32、escalate_alert 23、contact_family 20、assess_cognition 18、query_service 12
+- 近似去重（字符 3-gram Jaccard>0.85）：train 3.35%（高于 2% 目标，v4 扩量后模板组合变多，下一版需进一步改写）、dev 0%、test 0.8%
 - 划分隔离：train/dev/test 的 user 问句两两零重叠；且 v2 train/dev 与冻结测试集 `test_frozen.jsonl` 零重叠
 
 ## 4. 工具表（11 个）
@@ -87,3 +87,4 @@
 | v1.0 | 2026-12-16 | 首版：9 分类、1240 条、11 工具、三级 AD 风险提示 |
 | v2.0 | 2026-12-17 | 针对实测失败案例补数据（unsupported_no_tool / save→recall 多轮 / memory_absent / unknown_fact / worry_natural）；新增推理校验层 `tool_guard.py`；冻结 v1 测试集用于 v1/v2 对比；综合合格率 73.3% → 76.7% |
 | v3.0 | 2026-12-17 | **记忆结构化**：记忆块统一 `键=值` 格式；新增 recall_structured / update_then_recall / personalized_advice 等样本；新增 `memory_store.py` 运行时写入、`eval_memory.py` 与 `test_memory.jsonl`（39 条）；冻结测试 76.7%，回归 6/6，但 high_risk 合规回退到 64.7%（v3.1 待修） |
+| v4.0 | 2026-12-19 | **扩量到 2000 条 + 3B 模型**：新增 `v4_pool.py`（高风险场景扩充、3 个新记忆人设、子女端扩充、工具调用/平台/健康/AD/老化扩量）；Qwen2.5-3B-Instruct 4bit QLoRA 训练（`outputs/adapter_3b_v4`） |

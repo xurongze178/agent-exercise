@@ -31,17 +31,26 @@ STATE = {}
 STORE_PATH = str(ROOT / "outputs" / "memory_store.json")
 
 
-def load(model_path, adapter):
+def load(model_path, adapter, load_4bit=False):
     tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.bfloat16,
-                                                 attn_implementation="sdpa", trust_remote_code=True)
+    load_kwargs = dict(attn_implementation="sdpa", trust_remote_code=True)
+    if load_4bit:
+        from transformers import BitsAndBytesConfig
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True)
+        load_kwargs["device_map"] = "auto"
+    else:
+        load_kwargs["dtype"] = torch.bfloat16
+    model = AutoModelForCausalLM.from_pretrained(model_path, **load_kwargs)
     if adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    STATE["tok"], STATE["model"], STATE["device"] = tok, model.to(device).eval(), device
+    model = model if load_4bit else model.to(device)
+    STATE["tok"], STATE["model"], STATE["device"] = tok, model.eval(), device
     STATE["lock"] = threading.Lock()
 
 
@@ -129,11 +138,12 @@ def main():
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
     p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
     p.add_argument("--no_adapter", action="store_true")
+    p.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     args = p.parse_args()
     print("正在加载模型 ...", flush=True)
-    load(args.model, None if args.no_adapter else args.adapter)
+    load(args.model, None if args.no_adapter else args.adapter, load_4bit=args.load_4bit)
     print(f"服务已启动：http://{args.host}:{args.port}  (device={STATE['device']})", flush=True)
     ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
 

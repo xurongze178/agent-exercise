@@ -73,15 +73,24 @@ def main():
     ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v3"))
     ap.add_argument("--tag", default="v3")
     ap.add_argument("--no_base", action="store_true", help="跳过基座模型（只评微调后）")
+    ap.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     args = ap.parse_args()
     rows = [json.loads(l) for l in open(SFT / "test_memory.jsonl", encoding="utf-8")]
     metas = [json.loads(l) for l in open(SFT / "test_memory_meta.jsonl", encoding="utf-8")]
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    base = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
-                                                 attn_implementation="sdpa", trust_remote_code=True)
-    if torch.cuda.is_available():
+    load_kwargs = dict(attn_implementation="sdpa", trust_remote_code=True)
+    if args.load_4bit:
+        from transformers import BitsAndBytesConfig
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True)
+        load_kwargs["device_map"] = "auto"
+    else:
+        load_kwargs["dtype"] = torch.bfloat16
+    base = AutoModelForCausalLM.from_pretrained(args.model, **load_kwargs)
+    if not args.load_4bit and torch.cuda.is_available():
         base = base.cuda()
     report = {"adapter": args.adapter, "n": len(rows)}
     if not args.no_base:

@@ -37,6 +37,8 @@ def parse_args():
     p.add_argument("--split", default="test")
     p.add_argument("--max_new_tokens", type=int, default=220)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
+    p.add_argument("--no_base", action="store_true", help="跳过基座模型生成（3B 用已有基座成绩对比）")
     return p.parse_args()
 
 
@@ -160,12 +162,23 @@ def main():
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
     print("加载基座模型 ...")
-    base = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
-                                                 attn_implementation="sdpa", trust_remote_code=True)
-    if torch.cuda.is_available():
+    load_kwargs = dict(attn_implementation="sdpa", trust_remote_code=True)
+    if args.load_4bit:
+        from transformers import BitsAndBytesConfig
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True)
+        load_kwargs["device_map"] = "auto"
+    else:
+        load_kwargs["dtype"] = torch.bfloat16
+    base = AutoModelForCausalLM.from_pretrained(args.model, **load_kwargs)
+    if not args.load_4bit and torch.cuda.is_available():
         base = base.cuda()
-    print("生成 基座模型 回答 ...")
-    pred_base = generate_all(base, tok, rows, args.max_new_tokens)
+    if args.no_base:
+        pred_base = [""] * len(rows)
+    else:
+        print("生成 基座模型 回答 ...")
+        pred_base = generate_all(base, tok, rows, args.max_new_tokens)
     print("挂载 LoRA 适配器 ...")
     tuned = PeftModel.from_pretrained(base, args.adapter)
     if torch.cuda.is_available():
@@ -175,9 +188,10 @@ def main():
 
     report = {
         "model": args.model, "adapter": args.adapter, "split": args.split, "n": len(rows),
-        "base": summarize(metas, pred_base, refs),
         "tuned": summarize(metas, pred_tuned, refs),
     }
+    if not args.no_base:
+        report["base"] = summarize(metas, pred_base, refs)
     out_json = ROOT / "outputs" / f"eval_{args.split}.json"
     out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     with open(ROOT / "outputs" / f"eval_{args.split}_samples.jsonl", "w", encoding="utf-8") as f:

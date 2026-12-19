@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from datagen import (platform_faq, health_daily, high_risk, tool_call, memory_personal,
                      aging_record, ad_screening, chitchat_identity, boundary_safety,
-                     extra_pool, child_pool, v2_pool, v3_pool, memfmt)
+                     extra_pool, child_pool, v2_pool, v3_pool, v4_pool, memfmt)
 from datagen.common import system_content
 
 MODULES = {
@@ -34,10 +34,10 @@ MODULES = {
 }
 
 QUOTA = {
-    # v3 配额：继续给记忆/边界/工具加量（记忆结构化专项）
-    "train": {"platform_faq": 100, "health_daily": 105, "high_risk": 140, "tool_call": 230,
-              "memory_personal": 130, "aging_record": 65, "ad_screening": 90,
-              "chitchat_identity": 50, "boundary_safety": 90},
+    # v4 配额：数据扩到 2000（3B 版），高风险/记忆/工具加量
+    "train": {"platform_faq": 220, "health_daily": 240, "high_risk": 270, "tool_call": 460,
+              "memory_personal": 270, "aging_record": 130, "ad_screening": 170,
+              "chitchat_identity": 80, "boundary_safety": 160},
     "dev": {"platform_faq": 17, "health_daily": 18, "high_risk": 17, "tool_call": 26,
             "memory_personal": 12, "aging_record": 8, "ad_screening": 10,
             "chitchat_identity": 6, "boundary_safety": 6},
@@ -46,9 +46,9 @@ QUOTA = {
              "chitchat_identity": 6, "boundary_safety": 6},
 }
 # 子女端配额（占每类比例，train 合计 150 = 15%）
-CHILD_TRAIN = {"platform_faq": 26, "health_daily": 28, "high_risk": 26, "tool_call": 22,
-               "memory_personal": 7, "aging_record": 12, "ad_screening": 18,
-               "chitchat_identity": 10, "boundary_safety": 16}
+CHILD_TRAIN = {"platform_faq": 44, "health_daily": 46, "high_risk": 48, "tool_call": 44,
+               "memory_personal": 20, "aging_record": 20, "ad_screening": 28,
+               "chitchat_identity": 14, "boundary_safety": 36}
 CHILD_DEV = {"platform_faq": 2, "health_daily": 3, "high_risk": 3, "tool_call": 3,
              "memory_personal": 1, "aging_record": 1, "ad_screening": 2,
              "chitchat_identity": 1, "boundary_safety": 2}
@@ -88,7 +88,7 @@ def build_pool():
     rng = random.Random(20261216)
     pool = {}
     for cat, mod in MODULES.items():
-        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng) + v2_pool.build(cat, rng) + v3_pool.build(cat, rng)
+        items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng) + v2_pool.build(cat, rng) + v3_pool.build(cat, rng) + v4_pool.build(cat, rng)
         items = [s for s in items if s["_meta"]["category"] == cat]
         seen, uniq = set(), []
         for s in items:
@@ -179,7 +179,7 @@ def main():
     picked = {
         "dev": take_split(pool, QUOTA["dev"], used, random.Random(20261217), CHILD_DEV),
         "test": take_split(pool, QUOTA["test"], used, random.Random(20261218), CHILD_DEV),
-        "train": take_split(pool, QUOTA["train"], used, random.Random(20261216), CHILD_TRAIN, intent_cap=60),
+        "train": take_split(pool, QUOTA["train"], used, random.Random(20261216), CHILD_TRAIN, intent_cap=90),
     }
     summary = {}
     for split in ["train", "dev", "test"]:

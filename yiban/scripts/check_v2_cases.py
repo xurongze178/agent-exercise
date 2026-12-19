@@ -48,16 +48,26 @@ def generate(model, tok, msgs, max_new_tokens=160):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
+    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v3"))
+    ap.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     args = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
-                                                 attn_implementation="sdpa", trust_remote_code=True)
+    load_kwargs = dict(attn_implementation="sdpa", trust_remote_code=True)
+    if args.load_4bit:
+        from transformers import BitsAndBytesConfig
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True)
+        load_kwargs["device_map"] = "auto"
+    else:
+        load_kwargs["dtype"] = torch.bfloat16
+    model = AutoModelForCausalLM.from_pretrained(args.model, **load_kwargs)
     from peft import PeftModel
     model = PeftModel.from_pretrained(model, args.adapter)
-    model = model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
+    model = model if args.load_4bit else model.to("cuda" if torch.cuda.is_available() else "cpu")
+    model.eval()
 
     system = SYSTEM_BASE + "\n【当前时间】" + fmt_time(datetime(2026, 12, 17, 21, 0)) + "\n【长期记忆】"
     passed = 0

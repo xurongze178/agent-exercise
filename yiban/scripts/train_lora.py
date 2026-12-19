@@ -36,6 +36,7 @@ def parse_args():
     p.add_argument("--lora_alpha", type=int, default=32)
     p.add_argument("--lora_dropout", type=float, default=0.05)
     p.add_argument("--load_4bit", action="store_true")
+    p.add_argument("--no_grad_ckpt", action="store_true", help="关闭梯度检查点（显存够时更快）")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--max_steps", type=int, default=-1, help=">0 时用于快速冒烟测试")
     return p.parse_args()
@@ -120,8 +121,9 @@ def main():
     if args.load_4bit:
         model = prepare_model_for_kbit_training(model)
     model.config.use_cache = False
-    model.gradient_checkpointing_enable()
-    model.enable_input_require_grads()
+    if not args.no_grad_ckpt:
+        model.gradient_checkpointing_enable()
+        model.enable_input_require_grads()
 
     lora = LoraConfig(
         r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=args.lora_dropout, bias="none",
@@ -156,7 +158,7 @@ def main():
         optim="adamw_torch",
         report_to="none",
         seed=args.seed,
-        gradient_checkpointing=True,
+        gradient_checkpointing=not args.no_grad_ckpt,
         dataloader_num_workers=0,
     )
     trainer = Trainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds,

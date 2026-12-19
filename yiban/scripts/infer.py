@@ -26,6 +26,7 @@ def parse_args():
     p.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
     p.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_1.5b_v2"))
     p.add_argument("--no_adapter", action="store_true")
+    p.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     p.add_argument("--memory", default="暂无")
     p.add_argument("--max_new_tokens", type=int, default=200)
     p.add_argument("--temperature", type=float, default=0.0, help="0 为贪心解码，结果稳定")
@@ -37,13 +38,22 @@ def main():
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16,
-                                                 attn_implementation="sdpa", trust_remote_code=True)
+    load_kwargs = dict(attn_implementation="sdpa", trust_remote_code=True)
+    if args.load_4bit:
+        from transformers import BitsAndBytesConfig
+        load_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=True)
+        load_kwargs["device_map"] = "auto"
+    else:
+        load_kwargs["dtype"] = torch.bfloat16
+    model = AutoModelForCausalLM.from_pretrained(args.model, **load_kwargs)
     if not args.no_adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, args.adapter)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = model.to(device).eval()
+    model = model if args.load_4bit else model.to(device)
+    model.eval()
     print(f"模型已加载（{'基座' if args.no_adapter else '基座+忆伴适配器'}，{device}）。输入 /quit 退出，/memory 文本 设置记忆。")
 
     memory = args.memory
