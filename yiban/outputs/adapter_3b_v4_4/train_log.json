@@ -1,0 +1,30 @@
+{
+  "args": {
+    "model": "D:/yiban_models/Qwen2.5-3B-Instruct",
+    "data_dir": "data/sft_replay_v4_4",
+    "out": "outputs/adapter_3b_v4_4",
+    "epochs": 1.0,
+    "lr": 5e-05,
+    "max_len": 640,
+    "batch": 1,
+    "grad_accum": 8,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "load_4bit": true,
+    "resume_adapter": "outputs/adapter_3b_v4_2",
+    "no_grad_ckpt": false,
+    "seed": 42,
+    "max_steps": -1
+  },
+  "train_loss": 0.27597908306121827,
+  "train_seconds": 1705.5,
+  "steps": 125,
+  "eval": {
+    "eval_loss": 0.5628822445869446,
+    "eval_runtime": 65.8804,
+    "eval_samples_per_second": 1.821,
+    "eval_steps_per_second": 1.821,
+    "epoch": 1.0
+  }
+}

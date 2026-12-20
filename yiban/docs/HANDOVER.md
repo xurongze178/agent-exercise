@@ -10,6 +10,13 @@
 - 完整数据、结果、失败原因和下一次数据修正建议见 `outputs/eval_v4_3_report.md`；训练计划见 `docs/TRAINING_PLAN_V4_3.md`。
 - `scripts/train_lora.py` 已关闭训练内自动 dev 评测，并在手动 dev 评测前先保存适配器和训练日志，避免评测中断导致权重丢失。
 
+## 0.1 v4.4 安全保留型续训已完成但不采用
+
+- 新增 `scripts/gen_replay_v4_4.py`、`scripts/datagen/v4_4_pool.py` 和 `data/sft_replay_v4_4/`：高风险恢复到 270、边界 100、工具 90，并加入 16 条同时含“不能确诊 + 记忆门诊”的定向短答。
+- v4.4 从 v4.2 续训 125 步，train loss 0.2760，dev loss 0.5629；冻结 79.2%、记忆 84.6%、回归 5/6，工具降到 69.2%、边界 83.3%，仍不采用。
+- v4.4 把高风险恢复到 82.4%、老化短答提升到 100%，但痴呆担忧原条仍只追问、不先免责。结果见 `outputs/eval_v4_4_report.md`。
+- 两轮 v4.3/v4.4 说明继续整集 SFT 回放会持续漂移。下一步若继续训练，应改用小规模定向更新、更低学习率和步数上限，不应再直接跑 1000 条 1 epoch。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
