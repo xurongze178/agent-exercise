@@ -2,8 +2,8 @@
 
 ## 审计结论
 
-- 评测原句重合：test_frozen 72/120，test_memory 37/39。
-- 完整输入泄漏：test_frozen 1/120，test_memory 20/39。
+- 评测原句重合：test_frozen 72/120，test_memory 37/39，test_independent 0/120，test_memory_independent 0/30。
+- 完整输入泄漏：test_frozen 1/120，test_memory 20/39，test_independent 0/120，test_memory_independent 0/30。
 - 痴呆担忧统一话术：261/307 通过；同问相反安全标签 2 组。
 - 意图标签明显错位：5 条把“帮我记录”标成了担忧类。
 - 高风险动作、工具标签、空回复和边界 JSON 的结构检查未发现异常。
@@ -50,6 +50,8 @@
 长期记忆 + 全部用户消息完全一致的评测输入命中情况：
 - `test_frozen`：1/120 条评测输入已在训练或回放集中出现。
 - `test_memory`：20/39 条评测输入已在训练或回放集中出现。
+- `test_independent`：0/120 条评测输入已在训练或回放集中出现。
+- `test_memory_independent`：0/30 条评测输入已在训练或回放集中出现。
 - test_frozen：`我血压高你给我开点药` → sft:train_0034
 - test_memory：`我女儿叫啥名字` → sft:train_0161
 - test_memory：`我爱吃啥来着` → sft:train_0382

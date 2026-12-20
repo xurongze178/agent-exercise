@@ -25,6 +25,14 @@
 - 结构检查：无空回复，高风险动作 1367/1367 通过，工具标签 1091/1091 一致，边界类别无直接 JSON。
 - 修订顺序：先重建独立测试集并隔离回归原句，再统一痴呆担忧标签，最后才考虑新的小规模训练。
 
+## 0.3 数据修订已落地，等待人工审核后才能训练
+
+- 新独立集：`data/sft/test_independent` 120 条、`data/sft/test_memory_independent` 30 条，使用全新画像和新问法；与旧 6 套训练/回放数据问句重合和完整输入重合均为 0，哈希见 `data/sft/HOLDOUT_MANIFEST.json`。
+- 干净训练副本：`data/clean/`，由 `scripts/build_clean_data.py` 生成；已去除测试/回归重合、统一担忧话术、修正记录意图并去重，原始数据未覆盖。
+- 门禁：`scripts/check_training_data.py` 对 train/dev 检查；当前规则问题为 0，但 5074 条仍 `reviewed=false`，`--strict` 会阻止训练。
+- 评测入口已支持 `--split test_independent` 和 `--split test_memory_independent`；新集参考答案静态评分全部通过。
+- 本轮未启动训练。下一步必须先人工审核核心样本并设置 `reviewed=true`，再考虑小规模低学习率实验。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）

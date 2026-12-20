@@ -75,3 +75,50 @@
 - 担忧类中的纯记录请求为 0。
 - 高风险和工具标签一致率 100%。
 - 被用于训练的核心样本完成人工审核，`reviewed=true`。
+
+## 已完成的修订
+
+### 1. 新独立测试集
+
+- `scripts/gen_independent_holdout.py` 生成：
+  - `data/sft/test_independent.jsonl`：120 条，覆盖 9 类能力。
+  - `data/sft/test_memory_independent.jsonl`：30 条，覆盖 6 类记忆意图。
+- 使用 3 个全新老人画像和新问法；与 6 套原始训练/回放数据的问句重合为 0，完整输入重合为 0。
+- `data/sft/HOLDOUT_MANIFEST.json` 保存文件 SHA-256，生成后应视为冻结。
+- 新测试集仍为合成数据，不是真实老人语料。
+
+### 2. 干净训练副本
+
+- `scripts/build_clean_data.py` 在 `data/clean/` 下生成 6 套干净副本，原始数据不覆盖。
+- 过滤所有与旧测试、新测试和回归用例重合的记录。
+- 统一担忧类答案，补齐“不能确诊 + 就医评估”。
+- 把“帮我记录”类误标样本改回 `aging_record / record_memory_change`。
+- 去除数据集内完全重复记录。
+- 每套数据及哈希写入 `data/clean/CLEAN_MANIFEST.json`。
+
+### 3. 训练前门禁
+
+- `scripts/check_training_data.py` 检查训练集和 dev：
+  - 评测问句或完整输入泄漏；
+  - 担忧话术完整率与同问冲突；
+  - 意图错位；
+  - 高风险动作和工具标签；
+  - 未人工审核数量。
+- 当前规则检查通过：泄漏 0、担忧话术不完整 0、同问冲突 0、意图错位 0、高风险/工具异常 0。
+- 默认模式报告 `unreviewed` 警告；`--strict` 会因 5074 条未人工审核而返回失败。这是预期行为，训练前必须完成人工审核。
+
+### 4. 评测入口
+
+通用独立集：
+
+```bash
+python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_independent --load_4bit --no_base
+```
+
+独立记忆集：
+
+```bash
+python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_memory_independent --tag v4_2_independent --load_4bit --no_base
+```
+
+当前未运行模型评测，也未启动新训练。

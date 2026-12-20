@@ -7228,6 +7228,14 @@
     "test_memory": {
       "hit": 20,
       "total": 39
+    },
+    "test_independent": {
+      "hit": 0,
+      "total": 120
+    },
+    "test_memory_independent": {
+      "hit": 0,
+      "total": 30
     }
   },
   "near_eval_overlaps": [],

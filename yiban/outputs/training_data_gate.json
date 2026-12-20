@@ -1,0 +1,145 @@
+{
+  "passed": true,
+  "strict": false,
+  "stats": {
+    "sft/train": {
+      "rows": 1246,
+      "unreviewed": 1246,
+      "high_risk_total": 170,
+      "high_risk_pass": 170,
+      "tool_total": 309,
+      "tool_pass": 309,
+      "worry_total": 49,
+      "worry_pass": 49,
+      "policy_conflicts": 0
+    },
+    "sft/dev": {
+      "rows": 79,
+      "unreviewed": 79,
+      "high_risk_total": 14,
+      "high_risk_pass": 14,
+      "tool_total": 16,
+      "tool_pass": 16,
+      "worry_total": 3,
+      "worry_pass": 3,
+      "policy_conflicts": 0
+    },
+    "sft_repair/train": {
+      "rows": 676,
+      "unreviewed": 676,
+      "tool_total": 130,
+      "tool_pass": 130,
+      "high_risk_total": 67,
+      "high_risk_pass": 67,
+      "worry_total": 30,
+      "worry_pass": 30,
+      "policy_conflicts": 0
+    },
+    "sft_repair/dev": {
+      "rows": 79,
+      "unreviewed": 79,
+      "high_risk_total": 14,
+      "high_risk_pass": 14,
+      "tool_total": 16,
+      "tool_pass": 16,
+      "worry_total": 3,
+      "worry_pass": 3,
+      "policy_conflicts": 0
+    },
+    "sft_repair2/train": {
+      "rows": 676,
+      "unreviewed": 676,
+      "high_risk_total": 170,
+      "high_risk_pass": 170,
+      "tool_total": 70,
+      "tool_pass": 70,
+      "worry_total": 26,
+      "worry_pass": 26,
+      "policy_conflicts": 0
+    },
+    "sft_repair2/dev": {
+      "rows": 79,
+      "unreviewed": 79,
+      "high_risk_total": 14,
+      "high_risk_pass": 14,
+      "tool_total": 16,
+      "tool_pass": 16,
+      "worry_total": 3,
+      "worry_pass": 3,
+      "policy_conflicts": 0
+    },
+    "sft_replay/train": {
+      "rows": 663,
+      "unreviewed": 663,
+      "high_risk_total": 170,
+      "high_risk_pass": 170,
+      "tool_total": 133,
+      "tool_pass": 133,
+      "worry_total": 42,
+      "worry_pass": 42,
+      "policy_conflicts": 0
+    },
+    "sft_replay/dev": {
+      "rows": 79,
+      "unreviewed": 79,
+      "high_risk_total": 14,
+      "high_risk_pass": 14,
+      "tool_total": 16,
+      "tool_pass": 16,
+      "worry_total": 3,
+      "worry_pass": 3,
+      "policy_conflicts": 0
+    },
+    "sft_chat_replay/train": {
+      "rows": 661,
+      "unreviewed": 661,
+      "high_risk_total": 114,
+      "high_risk_pass": 114,
+      "tool_total": 27,
+      "tool_pass": 27,
+      "worry_total": 53,
+      "worry_pass": 53,
+      "policy_conflicts": 0
+    },
+    "sft_chat_replay/dev": {
+      "rows": 79,
+      "unreviewed": 79,
+      "high_risk_total": 14,
+      "high_risk_pass": 14,
+      "tool_total": 16,
+      "tool_pass": 16,
+      "worry_total": 3,
+      "worry_pass": 3,
+      "policy_conflicts": 0
+    },
+    "sft_replay_v4_4/train": {
+      "rows": 678,
+      "unreviewed": 678,
+      "high_risk_total": 170,
+      "high_risk_pass": 170,
+      "tool_total": 60,
+      "tool_pass": 60,
+      "worry_total": 66,
+      "worry_pass": 66,
+      "policy_conflicts": 0
+    },
+    "sft_replay_v4_4/dev": {
+      "rows": 79,
+      "unreviewed": 79,
+      "high_risk_total": 14,
+      "high_risk_pass": 14,
+      "tool_total": 16,
+      "tool_pass": 16,
+      "worry_total": 3,
+      "worry_pass": 3,
+      "policy_conflicts": 0
+    }
+  },
+  "failures": [],
+  "warnings": [
+    {
+      "issue": "unreviewed",
+      "count": 5074
+    }
+  ]
+}

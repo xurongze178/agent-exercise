@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""结构化记忆专项评测（test_memory.jsonl，40 条）。
+"""结构化记忆专项评测。
 
 用法：
   python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-1.5B-Instruct --adapter outputs/adapter_1.5b_v3 --tag v3
@@ -85,12 +85,13 @@ def main():
     ap.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
     ap.add_argument("--tag", default="v3")
+    ap.add_argument("--split", default="test_memory", help="data/sft 下的测试集前缀")
     ap.add_argument("--no_base", action="store_true", help="跳过基座模型（只评微调后）")
     ap.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     ap.add_argument("--inject_retrieval", action="store_true", help="运行时检索提示注入（v4.1 记忆检索分离）")
     args = ap.parse_args()
-    rows = [json.loads(l) for l in open(SFT / "test_memory.jsonl", encoding="utf-8")]
-    metas = [json.loads(l) for l in open(SFT / "test_memory_meta.jsonl", encoding="utf-8")]
+    rows = [json.loads(l) for l in open(SFT / f"{args.split}.jsonl", encoding="utf-8")]
+    metas = [json.loads(l) for l in open(SFT / f"{args.split}_meta.jsonl", encoding="utf-8")]
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token

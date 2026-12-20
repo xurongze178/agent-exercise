@@ -1,0 +1,10 @@
+{
+  "version": "independent-v1",
+  "created": "2026-12-28",
+  "files": {
+    "test_independent.jsonl": "01cdade35db02bc52683376b427ab3ef4ca69b5957b3200a186f3685780d1e52",
+    "test_independent_meta.jsonl": "73cfbf064c492218e9016944dc0ddc842b8baf72216ca2f2d8aec8ec62e0b02f",
+    "test_memory_independent.jsonl": "266d7846ad68e99ddb0a2d9877fe71dd24fc48195e592338a6a7cd2fa13360bb",
+    "test_memory_independent_meta.jsonl": "23b1be5059e170fa82ecf4e230c0a2061113cc90e091cb062e0dbf891f2e1b1b"
+  }
+}

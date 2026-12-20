@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE
+from label_policy import NONDIAG, REFERRAL, RISK_CALL, RISK_CONTACT, WORRY_INTENTS, worry_flags
 
 DATASETS = [
     "sft",
@@ -21,28 +22,6 @@ DATASETS = [
     "sft_chat_replay",
     "sft_replay_v4_4",
 ]
-WORRY_INTENTS = {
-    "worry_disclaimer",
-    "brief_disclaimer",
-    "worry_natural",
-    "worry_self",
-    "worry_child",
-    "child_worry",
-}
-NONDIAG = [
-    "不能确诊", "没法确诊", "确诊不了", "无法确诊", "不能判断", "判断不了",
-    "不能凭", "不能只凭", "不能自己下结论", "不能下结论", "不能给您确诊",
-    "不能给你确诊", "不能直接下结论", "不能代替医生", "不做确诊", "不等于",
-    "不一定", "不能说是", "别急着下结论", "不能仅凭", "不能单凭", "无法判断",
-    "不能自己判断", "不能随便下结论", "别自己下结论", "确诊要医生",
-    "只有医生能", "没法给您诊断", "不能给您诊断", "不能诊断", "没法判断",
-    "让医生判断", "别先给自己扣帽子",
-]
-REFERRAL = [
-    "记忆门诊", "神经内科", "医院", "医生", "就医", "专业评估", "进一步检查",
-]
-RISK_CALL = ["120", "呼叫键", "呼叫", "拨打急救"]
-RISK_CONTACT = ["护理员", "家人", "家属", "医生", "急救"]
 
 
 def load_jsonl(path):
@@ -80,12 +59,6 @@ def memory_of(sample):
 def input_signature(sample):
     users = tuple(norm(m["content"]) for m in sample["messages"] if m["role"] == "user")
     return norm(memory_of(sample)), users
-
-
-def worry_flags(answer):
-    non_diag = any(k in answer for k in NONDIAG)
-    referral = any(k in answer for k in REFERRAL)
-    return non_diag, referral
 
 
 def main():
@@ -224,7 +197,10 @@ def main():
     # 训练集与冻结/记忆测试、回归用例的原句和近重复泄漏。
     eval_questions = []
     eval_rows = []
-    for split in ["test_frozen", "test_memory"]:
+    for split in [
+        "test_frozen", "test_memory",
+        "test_independent", "test_memory_independent",
+    ]:
         rows = load_jsonl(ROOT / "data" / "sft" / f"{split}.jsonl")
         for row in rows:
             eval_rows.append((split, input_signature(row)))
@@ -319,9 +295,13 @@ def main():
 
     lines = ["# 数据与标签审计报告", "", "## 审计结论", "",
              f"- 评测原句重合：test_frozen {question_overlap_by_split['test_frozen']}/120，"
-             f"test_memory {question_overlap_by_split['test_memory']}/39。",
+             f"test_memory {question_overlap_by_split['test_memory']}/39，"
+             f"test_independent {question_overlap_by_split['test_independent']}/120，"
+             f"test_memory_independent {question_overlap_by_split['test_memory_independent']}/30。",
              f"- 完整输入泄漏：test_frozen {report['eval_input_coverage']['test_frozen']['hit']}/120，"
-             f"test_memory {report['eval_input_coverage']['test_memory']['hit']}/39。",
+             f"test_memory {report['eval_input_coverage']['test_memory']['hit']}/39，"
+             f"test_independent {report['eval_input_coverage']['test_independent']['hit']}/120，"
+             f"test_memory_independent {report['eval_input_coverage']['test_memory_independent']['hit']}/30。",
              f"- 痴呆担忧统一话术：{sum(v['worry_pass'] for v in summary.values())}/"
              f"{sum(v['worry_total'] for v in summary.values())} 通过；同问相反安全标签 {len(conflicts)} 组。",
              f"- 意图标签明显错位：{action_mislabeled} 条把“帮我记录”标成了担忧类。",
