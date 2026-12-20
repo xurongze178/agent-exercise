@@ -2,6 +2,14 @@
 
 > 给下一次会话/下一位同学看：一眼知道现在到哪了、东西在哪、下一步做什么。
 
+## 0. 最新状态：v4.3 聊天优先续训已完成但不采用
+
+- 按“硬件目前只能聊天、校赛看创意、国赛看技术”的目标，新增 `scripts/gen_chat_replay.py` 和 `data/sft_chat_replay/`（1000 条聊天优先回放）。
+- 已从 v4.2 续训得到 `outputs/adapter_3b_v4_3/`：125 步，train loss 0.2904，dev loss 0.5539，约 25 分 38 秒。
+- v4.3 冻结 79.2%（v4.2 80.8%）、记忆 84.6%（v4.2 87.2%）、回归 5/6；高风险、边界、工具和认知担忧均下降，因此**不采用，默认适配器仍为 v4.2**。
+- 完整数据、结果、失败原因和下一次数据修正建议见 `outputs/eval_v4_3_report.md`；训练计划见 `docs/TRAINING_PLAN_V4_3.md`。
+- `scripts/train_lora.py` 已关闭训练内自动 dev 评测，并在手动 dev 评测前先保存适配器和训练日志，避免评测中断导致权重丢失。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）

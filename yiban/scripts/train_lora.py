@@ -158,7 +158,7 @@ def main():
         warmup_ratio=0.05,
         logging_steps=10,
         save_strategy="no",
-        eval_strategy="epoch",
+        eval_strategy="no",
         bf16=True,
         optim="adamw_torch",
         report_to="none",
@@ -169,13 +169,19 @@ def main():
     trainer = Trainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds,
                       data_collator=PadCollator(tok.pad_token_id))
     train_out = trainer.train()
+    # 先落盘训练结果，再跑 dev 评测，避免评测中断导致整轮训练丢失。
+    model.save_pretrained(str(out_dir))
+    tok.save_pretrained(str(out_dir))
+    log = {"args": vars(args), "train_loss": train_out.training_loss,
+           "train_seconds": round(time.time() - t0, 1), "steps": train_out.global_step}
+    with open(out_dir / "train_log.json", "w", encoding="utf-8") as f:
+        json.dump(log, f, ensure_ascii=False, indent=2)
+    print("训练权重已保存到", out_dir, flush=True)
+
     metrics = trainer.evaluate()
     print("eval:", metrics)
 
-    model.save_pretrained(str(out_dir))
-    tok.save_pretrained(str(out_dir))
-    log = {"args": vars(args), "train_loss": train_out.training_loss, "eval": metrics,
-           "train_seconds": round(time.time() - t0, 1), "steps": train_out.global_step}
+    log["eval"] = metrics
     with open(out_dir / "train_log.json", "w", encoding="utf-8") as f:
         json.dump(log, f, ensure_ascii=False, indent=2)
     print("训练完成，适配器已保存到", out_dir, "用时", log["train_seconds"], "秒")
