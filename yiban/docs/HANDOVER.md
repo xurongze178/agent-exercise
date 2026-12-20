@@ -1,0 +1,56 @@
+# 会话交接说明（HANDOVER，2026-12-20 归档）
+
+> 给下一次会话/下一位同学看：一眼知道现在到哪了、东西在哪、下一步做什么。
+
+## 1. 目录与路径（最重要）
+
+- **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
+- 模型：`D:\yiban_models\Qwen2.5-3B-Instruct`（当前默认）、`D:\yiban_models\Qwen2.5-1.5B-Instruct`（旧版）
+- Python：`C:\Users\Lenovo\.workbuddy-ai\binaries\python\versions\3.13.12\python.exe`（已装 torch 2.9.1+cu128 / transformers 4.57.6 / peft 0.17.1 / accelerate 1.10.1 / bitsandbytes 0.51.0；bat 内已写死该路径，**不要用系统 PATH 里的 python**）
+- GitHub：`xurongze178/agent-exercise` 分支 `xu-exercise`（最新提交 `e5db7db727` 附近，含 ROADMAP；适配器权重因 `.gitignore` 不进 git）
+
+## 2. 当前版本与成绩（答辩口径）
+
+- 默认适配器：`outputs/adapter_3b_v4_2`（Qwen2.5-3B + 4bit QLoRA，LoRA r=16，可训练参数 0.96%）
+- 数据：`data/sft/train.jsonl` 2000 条 / dev 120 / `test_frozen.jsonl` 120（v1 冻结测试集，各版本可比）/ `test_memory.jsonl` 39（结构化记忆专项）
+- 版本演进（冻结测试综合合格率）：基座 39.2% → v1 73.3% → v2 76.7% → v3 76.7% → v4(3B) 78.3% → v4.1 80.8% → **v4.2 80.8%**
+- v4.2 分项：高风险 82.4%、边界 100%、记忆专项 84.6%（recall 83.3 / unknown 100 / absent 100 / update 100 / advice 75 / no_tool 33.3 其中 1 条为评分误判）、tool 80.8%、platform 64.7%、AD 70%、回归 5/6
+- 训练配置（v4）：3B 4bit QLoRA，2000 条 2 epoch = 500 步，batch1×累积8，max_len 640，lr 2e-4，约 9.7 秒/步、共 84 分钟、峰值显存约 5.7GB
+- 补丁式重训：从已有适配器 `--resume_adapter` 续训 1000 条 1 epoch ≈ 22 分钟（v4.1/v4.2 都这么做）
+
+## 3. 怎么跑
+
+- 试聊：双击 `1-chat-demo.bat`（3B + `--load_4bit`，加载约 15–40 秒）
+- 接口：双击 `2-api-server.bat` → `http://127.0.0.1:8000/chat`（`demo_client.py` 可演示 7 条典型请求）
+- 评测：
+  - `python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_frozen --load_4bit --no_base`
+  - `python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --tag xxx --load_4bit --no_base`
+  - `python scripts/check_v2_cases.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit`
+- GitHub 同步：`python scripts/sync_github.py xurongze178/agent-exercise xu-exercise "E:/Desktop/Agent exercise/yiban" "提交说明"`（github.com 直连不通走 API；仓库规则集已允许 admin 绕过）
+- 全流程重训：`3-full-pipeline.bat`（84 分钟，别日常点）
+
+## 4. 数据/代码地图
+
+- 数据生成：`scripts/gen_data.py`（合并 `datagen/` 下 9 个分类模块 + `extra_pool` / `child_pool` / `v2_pool` / `v3_pool` / `v4_pool`，配额在 `gen_data.py` 的 `QUOTA`）；产品事实集中在 `datagen/common.py`（`SERVICES/FEATURES/SYSTEM_BASE`）
+- 记忆结构化：`datagen/memfmt.py`（旧文本→`键=值` 映射）、`scripts/memory_store.py`（save_memory 自动写入键）、`docs/MEMORY_SPEC.md`
+- 校验兜底：`scripts/tool_guard.py`（拦截编造工具/错误枚举，含 category 英文别名归一化）
+- 补丁数据：`scripts/datagen/v4_1_pool.py`、`gen_repair.py`、`gen_repair2.py` → `data/sft_repair`、`data/sft_repair2`
+- 评测结果：`outputs/eval_test_frozen.json`、`outputs/eval_memory_v4_2_3b.json`、`outputs/eval_memory_v4_3b_ret.json`（检索注入失败实验）
+- 文档：`README.md`、`docs/EVAL_REPORT.md`（v1→v4.2 全记录）、`docs/DATA_CARD.md`、`docs/MEMORY_SPEC.md`、`docs/OPEN_QUESTIONS.md`、`docs/ROADMAP.md`
+
+## 5. 下次接着做什么（详见 docs/ROADMAP.md）
+
+- **P0**：等队长/产品确认 `OPEN_QUESTIONS.md` 的 Q2/Q4/Q5/Q6/Q7（项目名、小程序名、8 项价目、功能入口、定位/发票/投诉、重复提醒）→ 改 `common.py` → 重新生成 → 重训；修评分口径（关键词补“做不到/办不了/不行”）；与软硬件联调 `api_server`
+- **P1**：① 固定“均衡回放集”（高风险≥25%，按 v4 比例抽样）再补丁重训，把 v4.2 的 tool/platform 拉回；② 记忆两段式（程序按 `键` 精确取值 + 模型润色，训练数据加 `【相关记忆】` 格式样本——纯推理注入已验证无效）；③ 人工 30–50 条 5 分制评测
+- **P2**：RAG 知识库（价目/入口/流程/FAQ，解决 90 答成 180 元）、答辩图表、3 分钟演示脚本、数据人工审核（当前 `reviewed=false`）
+
+## 6. 踩过的坑（避免重犯）
+
+1. **两份副本**：用户桌面实际是 `E:\Desktop`，曾出现“改了 C 盘、用户开 E 盘旧版”导致 bat 闪退 → 只写 E 盘。
+2. **bat 不能用 PATH 里的 python**：必须写死 workbuddy 的 python 路径；`set "PY=..."` + 中文输出需 `chcp 65001`。
+3. **补丁式重训会此消彼长**：单类补强 1 epoch 会把别的类冲淡（v4.1 修好边界/回忆但高风险掉到 64.7%）——必须用均衡回放集。
+4. **纯推理提示注入无效**：`memory_retrieve.py` 的 `【相关记忆】` 注入使 recall 66.7%→55.6%（分布外），要做必须进训练数据。
+5. **旧自由文本记忆 vs 结构化记忆**：冻结测试集是旧自由文本（v4 系列 66.7%），专项测试是结构化（84.6%）；以后评测统一用结构化。
+6. **下载/安装慢**：pip 用阿里云镜像 `-i https://mirrors.aliyun.com/pypi/simple/`；模型用 `scripts/pdl.py`（多线程流式续传）；`github.com` 不通，git 用不了，走 API 脚本。
+7. **3B 显存**：8GB 卡必须 `--load_4bit`；4bit 训练约 9.7s/步，1.5B 约 3–6s/步；7B 不可行。
+8. **评测口径**：`no_tool_check` 误判因关键词表缺“做不到/办不了”；回归②因回答缺“不能确诊/记忆门诊”字样判不合规（话术偏软而非危险）。

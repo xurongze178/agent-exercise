@@ -2,6 +2,7 @@
 
 > 你负责的是团队里的 **AI 大模型训练**。这个文件夹就是一套可以完整复现的“数据 → 训练 → 评测 → 接口”流水线。
 > 所有脚本我都写了中文注释，你按本手册一步步敲命令就能跑通，也能看懂每一步在干什么。
+> **目录与 Python**：项目唯一工作目录 `E:\Desktop\Agent exercise\yiban`；Python 固定用 `C:/Users/Lenovo/.workbuddy-ai/binaries/python/versions/3.13.12/python.exe`（bat 里已写死；下文命令里的 `python` 都指它，不要用系统 PATH 里的 python）。
 
 ---
 
@@ -12,7 +13,7 @@
 ### 方式 1：命令行试聊（最直观，推荐先玩这个）
 双击 `yiban/1-chat-demo.bat`（或在终端执行）：
 ```bash
-cd "C:/Users/Lenovo/Desktop/Agent exercise/yiban"
+cd "E:/Desktop/Agent exercise/yiban"
 python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit
 ```
 看到 `您：` 就可以打字对话了。试试：
@@ -26,7 +27,7 @@ python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter ou
 第一步，双击 `yiban/2-api-server.bat`（保持窗口别关），看到“服务已启动：http://127.0.0.1:8000”即成功；
 第二步，另开一个终端运行演示客户端：
 ```bash
-cd "C:/Users/Lenovo/Desktop/Agent exercise/yiban"
+cd "E:/Desktop/Agent exercise/yiban"
 python scripts/demo_client.py
 ```
 它会自动发 7 条典型请求（工具调用、高风险、平台问答、个人记忆、老化记录、AD 辨析、边界安全）并打印模型回答。
@@ -40,7 +41,8 @@ python scripts/demo_client.py
 软件端判断 `is_tool_call` 为真时执行对应动作（设闹钟/呼叫家人/写记忆本等）。
 
 ### 方式 3：从头再跑一遍全流程（改数据后重训）
-双击 `yiban/3-full-pipeline.bat`，依次执行：生成数据 → 自检 → 训练（约 24 分钟）→ 对比评测（约 10 分钟）。
+双击 `yiban/3-full-pipeline.bat`，依次执行：生成数据 → 自检 → 训练 3B QLoRA（约 84 分钟）→ 冻结测试集评测 → 记忆专项评测（全程约 85–90 分钟）。
+> 注意：全量流程只用 `data/sft/train.jsonl`（v4 基座数据）重训，输出到 `outputs/adapter_3b_full`，**不会覆盖默认的 `outputs/adapter_3b_v4_2`**（v4.2 = v4 + `gen_repair.py` / `gen_repair2.py` 补丁续训，各约 22 分钟）。
 也可以分步执行，见下文“三、五步跑通全流程”。
 
 ### 常见小问题
@@ -67,7 +69,7 @@ python scripts/demo_client.py
 | 词 | 一句话解释 | 在我们项目里是什么 |
 |---|---|---|
 | **基座模型** | 别人已经用海量文字训练好的通用大模型，像“刚毕业的大学生” | 通义千问 Qwen2.5-3B-Instruct（3B = 30 亿参数；v1-v3 用的是 1.5B） |
-| **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 1000 条对话训练 |
+| **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 2000 条对话训练 |
 | **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_3b_v4_2/` 就是 3B 版补丁（约 120MB，4bit QLoRA 训练；v4 → v4.1 → v4.2 三轮修复后的最终版）；1.5B 版在 `adapter_1.5b_v3/` |
 | **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（服务价目、FAQ 文档） |
 
@@ -81,35 +83,46 @@ python scripts/demo_client.py
 yiban/
 ├── config/system_prompt.txt        # 统一 system prompt（参考）
 ├── data/sft/                       # 生成好的数据
-│   ├── train.jsonl / train_meta.jsonl   (1000 条)
+│   ├── train.jsonl / train_meta.jsonl   (2000 条)
 │   ├── dev.jsonl   / dev_meta.jsonl     (120 条，训练时看验证 loss)
-│   └── test.jsonl  / test_meta.jsonl    (120 条，锁定测试集)
+│   ├── test.jsonl  / test_meta.jsonl    (120 条，开发测试集)
+│   ├── test_frozen.jsonl / test_frozen_meta.jsonl  (120 条，冻结测试集，各版本可比)
+│   └── test_memory.jsonl / test_memory_meta.jsonl  (39 条，结构化记忆专项)
+├── data/sft_repair/ sft_repair2/   # v4.1 / v4.2 补丁数据
 ├── scripts/
 │   ├── datagen/                    # 数据生成器（按 9 大分类拆分）
 │   │   ├── common.py               # system prompt、工具表、产品设定（改这里最常用）
 │   │   ├── platform_faq.py / health_daily.py / high_risk.py / tool_call.py
 │   │   ├── memory_personal.py / aging_record.py / ad_screening.py
 │   │   ├── chitchat_identity.py / boundary_safety.py
-│   │   ├── extra_pool.py           # 补充问法/场景
-│   │   └── child_pool.py           # 子女端样本
+│   │   ├── extra_pool.py / child_pool.py / v2_pool.py / v3_pool.py / v4_pool.py / v4_1_pool.py
+│   │   └── memfmt.py               # 记忆结构化（旧文本→键=值）
 │   ├── gen_data.py                 # 生成数据（固定种子可复现）
+│   ├── gen_repair.py / gen_repair2.py  # 生成 v4.1 / v4.2 补丁数据
 │   ├── validate_data.py            # 数据自检（格式/占比/安全红线/去重/泄漏）
-│   ├── train_lora.py               # LoRA/QLoRA 训练
+│   ├── train_lora.py               # LoRA/QLoRA 训练（支持 --resume_adapter 续训）
 │   ├── eval_compare.py             # 基座 vs 微调 对比评测
+│   ├── eval_memory.py              # 结构化记忆专项评测
 │   ├── infer.py                    # 命令行试聊
 │   ├── api_server.py               # HTTP 接口（软件/机器人调用）
 │   ├── demo_client.py              # 接口演示客户端（7 条典型请求）
 │   ├── tool_guard.py               # 推理兜底：拦截编造的工具/错误参数
+│   ├── memory_store.py             # 结构化记忆写入（save_memory 自动写键）
+│   ├── memory_retrieve.py          # 记忆检索（按关键词精确取键=值，实验）
+│   ├── check_v2_cases.py           # 典型 case 回归检查（6 条）
+│   ├── sync_github.py              # 走 API 同步到 GitHub（github.com 直连不通）
 │   └── pdl.py                      # 多线程下载器（网络慢时下模型用）
 ├── 1-chat-demo.bat                 # 双击：命令行试聊
 ├── 2-api-server.bat                # 双击：启动接口服务
-├── 3-full-pipeline.bat             # 双击：数据→训练→评测全流程
+├── 3-full-pipeline.bat             # 双击：数据→自检→训练→评测全流程
 ├── docs/
+│   ├── HANDOVER.md                 # 会话交接说明（现状/路径/怎么跑/踩过的坑）
+│   ├── ROADMAP.md                  # 后续规划（P0/P1/P2）
 │   ├── MEMORY_SPEC.md              # 结构化记忆规范（键词表/写入规则/运行时行为）
 │   ├── DATA_CARD.md                # 数据卡（数量/分布/来源/已知问题）
 │   ├── OPEN_QUESTIONS.md           # 待队长/产品确认的问题
-│   └── EVAL_REPORT.md              # 评测报告（训练后生成）
-└── outputs/                        # 适配器、评测结果
+│   └── EVAL_REPORT.md              # 评测报告（v1→v4.2 全记录）
+└── outputs/                        # 适配器、评测结果（适配器权重不进 git）
 ```
 
 ---
@@ -125,19 +138,21 @@ python scripts/validate_data.py
 ```
 看到 `错误 0 条` 就说明数据合格。
 
-### 第 2 步：训练适配器（1.5B）
+### 第 2 步：训练适配器（3B + 4bit QLoRA）
 ```bash
-python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_4bit --epochs 2 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_v4_2
+python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_4bit --epochs 2 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_full
 ```
-- 显存约 5-6 GB，RTX 5060 8GB 能跑；有效 batch = batch 1 × 梯度累积 8。
-- 终端会打印 `trainable params: ...`（可训练参数只占约 1%），最后保存适配器到 `outputs/adapter_1.5b_v3/`。
+- 显存约 5-6 GB，RTX 5060 8GB 能跑；有效 batch = batch 1 × 梯度累积 8；约 9.7 秒/步，500 步共约 84 分钟。
+- 终端会打印 `trainable params: ...`（可训练参数 29.9M，约 0.96%），最后保存适配器到 `outputs/adapter_3b_full/`（想覆盖默认适配器需显式 `--out outputs/adapter_3b_v4_2`，并先备份）。
 - 想快速冒烟测试：加 `--max_steps 20 --out outputs/smoke`。
+- 补丁式续训（v4.1/v4.2 的做法）：加 `--resume_adapter outputs/adapter_3b_v4_2 --data_dir data/sft_repair2 --epochs 1`，约 22 分钟；注意会此消彼长，需用均衡回放集。
 
 ### 第 3 步：对比评测
 ```bash
 python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_frozen --load_4bit --no_base
+python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --tag v4_2_3b --load_4bit --no_base
 ```
-输出 `outputs/eval_test.json`（基座 vs 微调的各类合格率）和 `outputs/eval_test_samples.jsonl`（每条回答对照，写报告用）。
+分别输出 `outputs/eval_test_frozen.json`（各类合格率）和 `outputs/eval_memory_<tag>.json`（记忆专项），对应的 `*_samples.jsonl` 是每条回答对照，写报告用。
 
 ### 第 4 步：试聊
 ```bash
@@ -165,12 +180,12 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 
 | 维度 | 乐龄伴（国赛版） | 忆伴（本项目） |
 |---|---|---|
-| AI 实现 | 调 DashScope 接口 + 长提示词 | **自建 1000 条数据 + QLoRA 自训适配器** |
+| AI 实现 | 调 DashScope 接口 + 长提示词 | **自建 2000 条数据 + QLoRA 自训适配器** |
 | 记忆 | 无 | **长期记忆**：`save_memory / recall_memory`，回答能引用老人信息 |
 | 老化记录 | 无 | **`log_aging_record / query_aging_record`**，追踪睡眠/走路/胃口/情绪变化 |
 | 阿尔兹海默 | 仅 MRI 多模态“看图说话” | **对话 + 记忆小测 + 老化记录 → 三级风险提示（正常老化/需关注/建议就医），不确诊** |
 | 安全 | 提示词约束 | 数据层面强制：高风险 100% 含“呼叫/120 + 联系家属/医生”，0 剂量、0 绝对承诺 |
-| 评测 | 无 | **基座 vs 微调对比评测报告**，可复现；v2 综合合格率 39.2% → 76.7% |
+| 评测 | 无 | **基座 vs 微调对比评测报告**，可复现；基座 39.2% → v4.2 综合合格率 80.8% |
 
 ---
 
@@ -192,7 +207,7 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 
 ## 六、你作为“AI 负责人”答辩时可以讲的 3 句话
 
-1. “我们不是调接口，而是自建了 1240 条适老化对话数据，覆盖 9 大场景、11 个工具调用，并通过了格式、安全、去重、泄漏四项自检。”
+1. “我们不是调接口，而是自建了 2000 条适老化对话数据，覆盖 9 大场景、11 个工具调用，并通过了格式、安全、去重、泄漏四项自检。”
 2. “我们用 QLoRA 在本地显卡上微调 Qwen2.5，只训练约 1% 的参数就得到了专属适配器，评测显示工具调用准确率和安全合规率比基座模型明显提升。”
 3. “记忆、老化记录、AD 风险提示不是写死的提示词，而是通过工具调用和专门的数据训练出来的行为，并且 AD 只做风险提示、不下诊断，符合医疗合规。”
 
