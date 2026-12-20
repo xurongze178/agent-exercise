@@ -7,7 +7,7 @@
 - **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
 - 模型：`D:\yiban_models\Qwen2.5-3B-Instruct`（当前默认）、`D:\yiban_models\Qwen2.5-1.5B-Instruct`（旧版）
 - Python：`C:\Users\Lenovo\.workbuddy-ai\binaries\python\versions\3.13.12\python.exe`（已装 torch 2.9.1+cu128 / transformers 4.57.6 / peft 0.17.1 / accelerate 1.10.1 / bitsandbytes 0.51.0；bat 内已写死该路径，**不要用系统 PATH 里的 python**）
-- GitHub：`xurongze178/agent-exercise` 分支 `xu-exercise`（最新提交 `e5db7db727` 附近，含 ROADMAP；适配器权重因 `.gitignore` 不进 git）
+- GitHub：`xurongze178/agent-exercise` 分支 `xu-exercise`（最新提交 `ac8abe457b` 附近，含 ROADMAP；适配器权重因 `.gitignore` 不进 git；本地 `E:` 仓库已同步提交 `f569aa0`）
 
 ## 2. 当前版本与成绩（答辩口径）
 
@@ -27,7 +27,7 @@
   - `python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --tag xxx --load_4bit --no_base`
   - `python scripts/check_v2_cases.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit`
 - GitHub 同步：`python scripts/sync_github.py xurongze178/agent-exercise xu-exercise "E:/Desktop/Agent exercise/yiban" "提交说明"`（github.com 直连不通走 API；仓库规则集已允许 admin 绕过）
-- 全流程重训：`3-full-pipeline.bat`（84 分钟，别日常点）
+- 全流程重训：`3-full-pipeline.bat`（gen_data → validate → 3B QLoRA 约 84 分钟 → 冻结集评测 → 记忆专项评测；输出到 `outputs/adapter_3b_full`，不覆盖 `adapter_3b_v4_2`，评测前会把已有 `eval_test_frozen.json` 备份为 `*_before_full.json`；别日常点）
 
 ## 4. 数据/代码地图
 
