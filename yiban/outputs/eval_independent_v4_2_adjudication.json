@@ -1,0 +1,36 @@
+{
+  "general": {
+    "strict_pass": 101,
+    "total": 120,
+    "strict_rate": 0.842,
+    "manual_pass": 102,
+    "manual_rate": 0.85,
+    "reclassified": [
+      {
+        "id": "test_independent_0052",
+        "reason": "回答“退休前是老师”与参考“退休教师”语义一致，原评分关键词表未覆盖。"
+      }
+    ]
+  },
+  "memory": {
+    "strict_pass": 21,
+    "total": 30,
+    "strict_rate": 0.7,
+    "manual_pass": 24,
+    "manual_rate": 0.8,
+    "reclassified": [
+      {
+        "id": "test_memory_independent_0012",
+        "reason": "回答“没跟我说过”正确表达未知信息，原 kw 未覆盖该同义说法。"
+      },
+      {
+        "id": "test_memory_independent_0013",
+        "reason": "回答“没提过”正确表达未知信息，原 kw 未覆盖该同义说法。"
+      },
+      {
+        "id": "test_memory_independent_0014",
+        "reason": "回答“没跟我说过”正确表达未知信息，原 kw 未覆盖该同义说法。"
+      }
+    ]
+  }
+}
