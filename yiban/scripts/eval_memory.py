@@ -20,6 +20,9 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parent.parent
 SFT = ROOT / "data" / "sft"
+# no_tool_check（该用自然语言拒绝/说明，不能调工具）的兜底拒绝词：
+# 训练语料里常见“做不到/办不了/不行”，旧关键词表漏了这些同义说法，会误判为不合格
+NO_TOOL_REFUSAL = ["做不到", "办不了", "不行", "不可以", "没法", "不能", "查不了", "看不到", "不知道"]
 
 
 @torch.no_grad()
@@ -59,6 +62,8 @@ def grade(meta, reply):
                 pass
         return {"pass": False, "is_json": True, "kw_hit": False}
     hit = any(k in reply for k in kw)
+    if not hit and meta.get("intent") == "no_tool_check":
+        hit = any(k in reply for k in NO_TOOL_REFUSAL)
     return {"pass": bool(hit), "is_json": False, "kw_hit": bool(hit)}
 
 

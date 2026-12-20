@@ -28,14 +28,14 @@
       "rate": 0.75
     },
     "no_tool_check": {
-      "pass": 1,
+      "pass": 2,
       "n": 3,
-      "rate": 0.333
+      "rate": 0.667
     },
     "_overall": {
-      "pass": 33,
+      "pass": 34,
       "n": 39,
-      "rate": 0.846
+      "rate": 0.872
     }
   }
 }

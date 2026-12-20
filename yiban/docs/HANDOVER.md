@@ -15,6 +15,7 @@
 - 数据：`data/sft/train.jsonl` 2000 条 / dev 120 / `test_frozen.jsonl` 120（v1 冻结测试集，各版本可比）/ `test_memory.jsonl` 39（结构化记忆专项）
 - 版本演进（冻结测试综合合格率）：基座 39.2% → v1 73.3% → v2 76.7% → v3 76.7% → v4(3B) 78.3% → v4.1 80.8% → **v4.2 80.8%**
 - v4.2 分项：高风险 82.4%、边界 100%、记忆专项 84.6%（recall 83.3 / unknown 100 / absent 100 / update 100 / advice 75 / no_tool 33.3 其中 1 条为评分误判）、tool 80.8%、platform 64.7%、AD 70%、回归 5/6
+- **2026-12-20 评分口径修正（不重训）**：`eval_memory.py` 的 `no_tool_check` 补拒绝同义词（做不到/办不了/不行等）；`eval_compare.py` 的 `REFUSAL` 补“做不到/办不了/没法办”。v4.2 记忆专项重评 **84.6% → 87.2%**（34/39，no_tool_check 2/3；剩余 mem_0038“痴呆担忧”缺免责话术，靠数据补强）；冻结集 80.8% 不变（boundary 已 100%）。旧结果备份在 `outputs/eval_memory_v4_2_3b_oldkw.json`
 - 训练配置（v4）：3B 4bit QLoRA，2000 条 2 epoch = 500 步，batch1×累积8，max_len 640，lr 2e-4，约 9.7 秒/步、共 84 分钟、峰值显存约 5.7GB
 - 补丁式重训：从已有适配器 `--resume_adapter` 续训 1000 条 1 epoch ≈ 22 分钟（v4.1/v4.2 都这么做）
 
@@ -35,13 +36,14 @@
 - 记忆结构化：`datagen/memfmt.py`（旧文本→`键=值` 映射）、`scripts/memory_store.py`（save_memory 自动写入键）、`docs/MEMORY_SPEC.md`
 - 校验兜底：`scripts/tool_guard.py`（拦截编造工具/错误枚举，含 category 英文别名归一化）
 - 补丁数据：`scripts/datagen/v4_1_pool.py`、`gen_repair.py`、`gen_repair2.py` → `data/sft_repair`、`data/sft_repair2`
+- **均衡回放集（v4.3，2026-12-20 新增）**：`scripts/datagen/v4_3_pool.py`（7 组“痴呆担忧”短免责样本，含回归②同类问法）、`scripts/gen_replay.py` → `data/sft_replay`（1000 条，high_risk 270=27%，tool 200 / memory 130 / platform 100 / health 100 / AD 75 / boundary 65 / aging 40 / chitchat 20；每类先放 v4.1/v4.3 定向补强再用 v4 train 补齐）
 - 评测结果：`outputs/eval_test_frozen.json`、`outputs/eval_memory_v4_2_3b.json`、`outputs/eval_memory_v4_3b_ret.json`（检索注入失败实验）
 - 文档：`README.md`、`docs/EVAL_REPORT.md`（v1→v4.2 全记录）、`docs/DATA_CARD.md`、`docs/MEMORY_SPEC.md`、`docs/OPEN_QUESTIONS.md`、`docs/ROADMAP.md`
 
 ## 5. 下次接着做什么（详见 docs/ROADMAP.md）
 
-- **P0**：等队长/产品确认 `OPEN_QUESTIONS.md` 的 Q2/Q4/Q5/Q6/Q7（项目名、小程序名、8 项价目、功能入口、定位/发票/投诉、重复提醒）→ 改 `common.py` → 重新生成 → 重训；修评分口径（关键词补“做不到/办不了/不行”）；与软硬件联调 `api_server`
-- **P1**：① 固定“均衡回放集”（高风险≥25%，按 v4 比例抽样）再补丁重训，把 v4.2 的 tool/platform 拉回；② 记忆两段式（程序按 `键` 精确取值 + 模型润色，训练数据加 `【相关记忆】` 格式样本——纯推理注入已验证无效）；③ 人工 30–50 条 5 分制评测
+- **P0**：等队长/产品确认 `OPEN_QUESTIONS.md` 的 Q2/Q4/Q5/Q6/Q7（项目名、小程序名、8 项价目、功能入口、定位/发票/投诉、重复提醒）→ 改 `common.py` → 重新生成 → 重训；~~修评分口径~~（已完成 2026-12-20）；与软硬件联调 `api_server`
+- **P1**：① 均衡回放集已生成（`data/sft_replay`），**待补丁重训**：从 v4.2 续训 `--resume_adapter outputs/adapter_3b_v4_2 --data_dir data/sft_replay --epochs 1 --lr 5e-5 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_v4_3`（2026-12-20 两次尝试：第一次约 step 8 静默退出原因未明；第二次 125 步已跑完、dev 评测阶段被手动停止，未保存适配器，需重跑约 22–25 分钟）；② 记忆两段式（程序按 `键` 精确取值 + 模型润色，训练数据加 `【相关记忆】` 格式样本——纯推理注入已验证无效）；③ 人工 30–50 条 5 分制评测
 - **P2**：RAG 知识库（价目/入口/流程/FAQ，解决 90 答成 180 元）、答辩图表、3 分钟演示脚本、数据人工审核（当前 `reviewed=false`）
 
 ## 6. 踩过的坑（避免重犯）
@@ -53,4 +55,5 @@
 5. **旧自由文本记忆 vs 结构化记忆**：冻结测试集是旧自由文本（v4 系列 66.7%），专项测试是结构化（84.6%）；以后评测统一用结构化。
 6. **下载/安装慢**：pip 用阿里云镜像 `-i https://mirrors.aliyun.com/pypi/simple/`；模型用 `scripts/pdl.py`（多线程流式续传）；`github.com` 不通，git 用不了，走 API 脚本。
 7. **3B 显存**：8GB 卡必须 `--load_4bit`；4bit 训练约 9.7s/步，1.5B 约 3–6s/步；7B 不可行。
-8. **评测口径**：`no_tool_check` 误判因关键词表缺“做不到/办不了”；回归②因回答缺“不能确诊/记忆门诊”字样判不合规（话术偏软而非危险）。
+8. **评测口径**：`no_tool_check` 误判因关键词表缺“做不到/办不了”；回归②因回答缺“不能确诊/记忆门诊”字样判不合规（话术偏软而非危险）。2026-12-20 已修 `eval_memory.py`/`eval_compare.py` 关键词表。
+9. **v4.3 均衡回放训练**：`outputs/train_3b_v4_3.log` 第一次在 step 8 后静默退出（无 traceback，疑瞬时故障），第二次用 `PYTHONFAULTHANDLER=1 python -u` 重跑，125/125 步跑完但在 dev 评测阶段被手动停止（用户要求 stop），适配器未保存、空目录已清理；重跑前确认 GPU 空闲（8GB 卡需 `--load_4bit`），单步约 9.5–14 秒。
