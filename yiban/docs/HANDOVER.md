@@ -7,7 +7,7 @@
 - **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
 - 模型：`D:\yiban_models\Qwen2.5-3B-Instruct`（当前默认）、`D:\yiban_models\Qwen2.5-1.5B-Instruct`（旧版）
 - Python：`C:\Users\Lenovo\.workbuddy-ai\binaries\python\versions\3.13.12\python.exe`（已装 torch 2.9.1+cu128 / transformers 4.57.6 / peft 0.17.1 / accelerate 1.10.1 / bitsandbytes 0.51.0；bat 内已写死该路径，**不要用系统 PATH 里的 python**）
-- GitHub：`xurongze178/agent-exercise` 分支 `xu-exercise`（最新提交 `ac8abe457b` 附近，含 ROADMAP；适配器权重因 `.gitignore` 不进 git；本地 `E:` 仓库已同步提交 `f569aa0`）
+- GitHub：`xurongze178/agent-exercise` 分支 `xu-exercise`（最新提交见分支 HEAD，2026-12-20 已同步补全脚本与文档；适配器权重因 `.gitignore` 不进 git；本地 `E:` 仓库已同步提交）
 
 ## 2. 当前版本与成绩（答辩口径）
 
