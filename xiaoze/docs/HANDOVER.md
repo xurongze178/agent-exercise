@@ -55,6 +55,13 @@
 - `config/system_prompt.txt`、`scripts/datagen/common.py` 的 system prompt 已明确写入“你叫小泽”；现有 v4.2 适配器在新提示下实测回答“我叫小泽”。
 - 本轮未重训。旧适配器权重仍来自旧名训练数据，后续若出现自称漂移，应使用已更新的数据重新训练；产品名“忆伴”暂未修改。
 
+## 0.7 人工审核队列已生成
+
+- 新增 `scripts/build_review_queue.py` 和 `scripts/apply_review_results.py`；审核说明见 `docs/REVIEW_GUIDE.md`。
+- `outputs/review/review_sheet.xlsx` 共 1016 条待审记录：P0 安全类 863 条全审，P1 工具/记忆 93 条抽检，P2 普通类 60 条抽检。
+- 去重后总样本 2351 条；同一回答在多套数据中重复时只审一次，回写时同步标记所有对应 meta。
+- 本轮只生成审核工具，未修改任何 `reviewed` 状态，也未启动训练。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\xiaoze`**（原目录名 `yiban` 已按用户要求改名；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）

@@ -1,0 +1,110 @@
+# -*- coding: utf-8 -*-
+"""把审核表结果回写到 data/clean 各 meta，并汇总问题样本。"""
+import argparse
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATASETS = [
+    "sft", "sft_repair", "sft_repair2",
+    "sft_replay", "sft_chat_replay", "sft_replay_v4_4",
+]
+
+
+def read_results(path):
+    if path.suffix.lower() == ".xlsx":
+        from openpyxl import load_workbook
+        workbook = load_workbook(path, read_only=True, data_only=True)
+        sheet = workbook["review_queue"]
+        iterator = sheet.iter_rows(values_only=True)
+        headers = list(next(iterator))
+        return [dict(zip(headers, values)) for values in iterator if values[0]]
+    with open(path, encoding="utf-8-sig", newline="") as input_file:
+        return list(csv.DictReader(input_file))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--results", required=True, help="填写后的 review_sheet.xlsx 或 review_sheet.csv")
+    parser.add_argument("--queue", default=str(ROOT / "outputs" / "review" / "review_queue.jsonl"))
+    parser.add_argument("--data-root", default=str(ROOT / "data" / "clean"))
+    parser.add_argument("--reviewer", default="")
+    args = parser.parse_args()
+
+    queue = {}
+    queue_path = Path(args.queue)
+    for line in open(queue_path, encoding="utf-8"):
+        item = json.loads(line)
+        queue[str(item["review_id"])] = item
+
+    results = read_results(Path(args.results))
+    accepted = {"keep", "edit"}
+    by_target = {}
+    stats = Counter()
+    issues = []
+    for result in results:
+        review_id = str(result.get("review_id") or "").strip()
+        if review_id not in queue:
+            stats["unknown_id"] += 1
+            continue
+        score = int(float(result.get("score") or 0))
+        action = str(result.get("action") or "").strip().lower()
+        reviewer = str(result.get("reviewer") or args.reviewer).strip()
+        note = str(result.get("note") or "").strip()
+        issue = str(result.get("issue") or "").strip()
+        stats[f"score_{score}"] += 1
+        stats[f"action_{action}"] += 1
+        item = queue[review_id]
+        if score >= 4 and action in accepted:
+            if score == 4 or action == "edit":
+                stats["pass_with_edit"] += 1
+            else:
+                stats["pass_clean"] += 1
+            for target in item["targets"]:
+                by_target[(target["dataset"], target["split"], target["id"])] = {
+                    "reviewed": True,
+                    "reviewer": reviewer,
+                    "review_score": score,
+                    "review_action": action,
+                    "review_note": note or f"queue={review_id}",
+                }
+        else:
+            stats["blocked"] += 1
+            issues.append({
+                "review_id": review_id,
+                "score": score,
+                "action": action,
+                "issue": issue,
+                "note": note,
+                "targets": item["targets"],
+            })
+
+    for dataset in DATASETS:
+        for split in ["train", "dev"]:
+            base = Path(args.data_root) / dataset
+            meta_path = base / f"{split}_meta.jsonl"
+            metas = [json.loads(line) for line in open(meta_path, encoding="utf-8")]
+            changed = 0
+            for meta in metas:
+                key = (dataset, split, meta.get("id"))
+                if key not in by_target:
+                    continue
+                meta.update(by_target[key])
+                changed += 1
+            with open(meta_path, "w", encoding="utf-8") as output:
+                for meta in metas:
+                    output.write(json.dumps(meta, ensure_ascii=False) + "\n")
+            stats[f"updated_{dataset}_{split}"] = changed
+
+    out_dir = Path(args.results).parent
+    (out_dir / "review_apply_summary.json").write_text(
+        json.dumps(dict(stats), ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "review_blocked.jsonl").write_text(
+        "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in issues), encoding="utf-8")
+    print(json.dumps(dict(stats), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
