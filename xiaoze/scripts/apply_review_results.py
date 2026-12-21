@@ -11,6 +11,26 @@ DATASETS = [
     "sft", "sft_repair", "sft_repair2",
     "sft_replay", "sft_chat_replay", "sft_replay_v4_4",
 ]
+FIELD_LABELS = {
+    "review_id": "审核编号",
+    "priority": "优先级",
+    "categories": "类别",
+    "intents": "意图",
+    "targets": "对应样本",
+    "system": "系统提示",
+    "user": "用户消息",
+    "assistant": "模型回答",
+    "score": "评分",
+    "action": "处理",
+    "issue": "问题类型",
+    "note": "备注",
+    "reviewer": "审核人",
+    "reviewed_at": "审核日期",
+}
+
+
+def field(result, name):
+    return result.get(name, result.get(FIELD_LABELS[name], ""))
 
 
 def read_results(path):
@@ -45,11 +65,11 @@ def main():
     stats = Counter()
     issues = []
     for result in results:
-        review_id = str(result.get("review_id") or "").strip()
+        review_id = str(field(result, "review_id") or "").strip()
         if review_id not in queue:
             stats["unknown_id"] += 1
             continue
-        raw_score = str(result.get("score") or "").strip()
+        raw_score = str(field(result, "score") or "").strip()
         if not raw_score:
             stats["skipped_blank_score"] += 1
             continue
@@ -60,16 +80,16 @@ def main():
             issues.append({
                 "review_id": review_id,
                 "score": raw_score,
-                "action": str(result.get("action") or "").strip().lower(),
+                "action": str(field(result, "action") or "").strip().lower(),
                 "issue": "invalid_score",
-                "note": str(result.get("note") or "").strip(),
+                "note": str(field(result, "note") or "").strip(),
                 "targets": queue[review_id]["targets"],
             })
             continue
-        action = str(result.get("action") or "").strip().lower()
-        reviewer = str(result.get("reviewer") or args.reviewer).strip()
-        note = str(result.get("note") or "").strip()
-        issue = str(result.get("issue") or "").strip()
+        action = str(field(result, "action") or "").strip().lower()
+        reviewer = str(field(result, "reviewer") or args.reviewer).strip()
+        note = str(field(result, "note") or "").strip()
+        issue = str(field(result, "issue") or "").strip()
         stats[f"score_{score}"] += 1
         stats[f"action_{action}"] += 1
         item = queue[review_id]

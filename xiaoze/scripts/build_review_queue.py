@@ -15,6 +15,27 @@ DATASETS = [
 P0_CATEGORIES = {"high_risk", "ad_screening", "boundary_safety"}
 P1_CATEGORIES = {"tool_call", "memory_personal"}
 P2_CATEGORY_SAMPLE = {"platform_faq": 20, "aging_record": 20, "health_daily": 10, "chitchat_identity": 10}
+HEADERS = [
+    "review_id", "priority", "categories", "intents", "targets",
+    "system", "user", "assistant", "score", "action", "issue", "note",
+    "reviewer", "reviewed_at",
+]
+HEADER_LABELS = {
+    "review_id": "审核编号",
+    "priority": "优先级",
+    "categories": "类别",
+    "intents": "意图",
+    "targets": "对应样本",
+    "system": "系统提示",
+    "user": "用户消息",
+    "assistant": "模型回答",
+    "score": "评分",
+    "action": "处理",
+    "issue": "问题类型",
+    "note": "备注",
+    "reviewer": "审核人",
+    "reviewed_at": "审核日期",
+}
 
 
 def load_jsonl(path):
@@ -101,18 +122,13 @@ def write_jsonl(path, items):
 
 
 def write_csv(path, items):
-    fields = [
-        "review_id", "priority", "categories", "intents", "targets",
-        "system", "user", "assistant", "score", "action", "issue", "note",
-        "reviewer", "reviewed_at",
-    ]
     with open(path, "w", encoding="utf-8-sig", newline="") as output:
-        writer = csv.DictWriter(output, fieldnames=fields)
+        writer = csv.DictWriter(output, fieldnames=[HEADER_LABELS[key] for key in HEADERS])
         writer.writeheader()
         for item in items:
             categories = item["categories"]
             priority = "P0" if categories & P0_CATEGORIES else "P1" if categories & P1_CATEGORIES else "P2"
-            writer.writerow({
+            values = {
                 "review_id": item["review_id"],
                 "priority": priority,
                 "categories": "|".join(sorted(categories)),
@@ -129,7 +145,8 @@ def write_csv(path, items):
                 "note": "",
                 "reviewer": "",
                 "reviewed_at": "",
-            })
+            }
+            writer.writerow({HEADER_LABELS[key]: values[key] for key in HEADERS})
 
 
 def write_xlsx(path, items):
@@ -140,12 +157,7 @@ def write_xlsx(path, items):
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "review_queue"
-    headers = [
-        "review_id", "priority", "categories", "intents", "targets",
-        "system", "user", "assistant", "score", "action", "issue", "note",
-        "reviewer", "reviewed_at",
-    ]
-    sheet.append(headers)
+    sheet.append([HEADER_LABELS[key] for key in HEADERS])
     for cell in sheet[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="2F5597")

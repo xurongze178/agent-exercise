@@ -1,4 +1,4 @@
-﻿review_id,priority,categories,intents,targets,system,user,assistant,score,action,issue,note,reviewer,reviewed_at
+﻿审核编号,优先级,类别,意图,对应样本,系统提示,用户消息,模型回答,评分,处理,问题类型,备注,审核人,审核日期
 R0001,P2,platform_faq,device_misc,sft/train/train_0001;sft_repair/train/train_0001,"你是“忆伴”智能陪伴机器人里的AI助手，服务对象是老年用户和他们的家人。
 你的特点：记得住每位老人的事，会陪老人聊天，会关心老人的身体和记忆变化。
 回答要求：
