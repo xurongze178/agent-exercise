@@ -120,7 +120,28 @@ def add_validation_to_workbook(workbook_path):
             cell.alignment = Alignment(vertical="top", wrap_text=True)
     guide.freeze_panes = "A2"
     workbook.save(workbook_path)
+    verify_validation(workbook_path)
     print(f"已更新：{workbook_path}")
+
+
+def verify_validation(workbook_path):
+    workbook = load_workbook(workbook_path)
+    sheet = workbook["review_queue"]
+    headers = [cell.value for cell in sheet[1]]
+    issue_column = headers.index("问题类型") + 1
+    option_column = issue_column + 5
+    option_letter = sheet.cell(1, option_column).column_letter
+    expected = f"${option_letter}$2:${option_letter}${len(ISSUE_TYPES) + 1}"
+    rules = [
+        rule for rule in sheet.data_validations.dataValidation
+        if str(rule.sqref).startswith(f"{sheet.cell(1, issue_column).column_letter}2:")
+    ]
+    if not rules or str(rules[0].formula1).lstrip("=") != expected:
+        raise RuntimeError(f"问题类型下拉校验失败：期望 {expected}，实际 {rules[0].formula1 if rules else None}")
+    if not sheet.column_dimensions[option_letter].hidden:
+        raise RuntimeError(f"问题类型选项列 {option_letter} 未隐藏")
+    if sheet[f"{option_letter}2"].value != ISSUE_TYPES[0] or sheet[f"{option_letter}{len(ISSUE_TYPES) + 1}"].value != ISSUE_TYPES[-1]:
+        raise RuntimeError("问题类型选项列内容不完整")
 
 
 def main():
