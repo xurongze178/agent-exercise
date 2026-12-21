@@ -1,0 +1,102 @@
+# -*- coding: utf-8 -*-
+"""本地工具兜底执行：在完整设备工具链接入前提供安全、可预测的结果。"""
+import json
+import re
+
+from memory_retrieve import hint_text, retrieve
+from memory_store import apply_save
+
+
+def looks_like_tool_call(reply):
+    if not isinstance(reply, str):
+        return False
+    text = reply.strip()
+    if not (text.startswith("{") and text.endswith("}")):
+        return False
+    try:
+        obj = json.loads(text)
+    except Exception:
+        return False
+    return isinstance(obj, dict) and "tool" in obj and "arguments" in obj
+
+
+def _format_memory_hit(hit):
+    parts = [f"{key}是{value}" for key, value in hit.items()]
+    if not parts:
+        return "没找到这条记录，您告诉我，我再帮您记下。"
+    return "我记得：" + "；".join(parts) + "。"
+
+
+def _run_recall_memory(memory, args, query_hint=""):
+    query = args.get("query") or query_hint
+    hit = retrieve(memory, query)
+    return {
+        "display_reply": _format_memory_hit(hit),
+        "tool_result": {"found": bool(hit), "facts": hit},
+    }
+
+
+def _run_assess_cognition(args, now=None):
+    scale = args.get("scale", "full")
+    if scale == "orientation":
+        display = "刚才让您说日期、星期和城市，我这边还没拿到评分结果。您如果想继续，我重新问一遍。"
+    elif scale == "recall":
+        display = "我先说三个词：苹果、火车、窗户。您记住后复述给我，我再帮您看结果。"
+    elif scale == "daily_function":
+        display = "日常能力我会问吃饭、穿衣、出门和买药这几件事，您慢慢答就行。"
+    else:
+        display = "记忆小测只是参考，不能代替医生诊断。您先说今天几号、星期几、在哪座城市。"
+    return {
+        "display_reply": display,
+        "tool_result": {"started": True, "scale": scale, "note": "本地演示未完成评分"},
+    }
+
+
+def _run_mcp_call(args):
+    name = args.get("tool", "")
+    if name in {"mcp_list_tools", "phone_list_apps"}:
+        display = "我还没连上手机控制服务，暂时不能操作手机。"
+    elif name in {"phone_search_food", "phone_search_trip", "phone_search_ride", "phone_list_orders"}:
+        display = "手机控制服务还没连上，我现在查不了，也不能编订单或价格。"
+    elif name == "phone_prepare_order":
+        display = "手机控制服务还没连上，订单草稿还没生成。我不会假装已经下过单。"
+    else:
+        display = "这个手机操作现在还没连接，我不能执行。"
+    return {
+        "display_reply": display,
+        "tool_result": {"ok": False, "code": "MCP_NOT_CONNECTED", "tool": name},
+    }
+
+
+def resolve_tool_reply(reply, memory, *, ok, obj, reason, query_hint=""):
+    """返回 (display_reply, tool_result, updated_memory, memory_update, blocked, block_reason)。"""
+    if ok and obj:
+        tool = obj.get("tool")
+        args = obj.get("arguments", {})
+        updated_memory = memory
+        memory_update = None
+        if tool == "save_memory":
+            updated_memory, key, value = apply_save(memory, args)
+            memory_update = {"key": key, "value": value}
+            display = f"好，我记下了：{key}={value}。"
+            return display, {"ok": True, "saved": {key: value}}, updated_memory, memory_update, False, ""
+        if tool == "recall_memory":
+            result = _run_recall_memory(memory, args, query_hint)
+            return result["display_reply"], result["tool_result"], updated_memory, memory_update, False, ""
+        if tool == "assess_cognition":
+            result = _run_assess_cognition(args)
+            return result["display_reply"], result["tool_result"], updated_memory, memory_update, False, ""
+        if tool == "mcp_list_tools":
+            display = "我还没连上手机控制服务，暂时不能操作手机。"
+            return display, {"ok": False, "code": "MCP_NOT_CONNECTED"}, updated_memory, memory_update, False, ""
+        if tool == "mcp_call":
+            result = _run_mcp_call(args)
+            return result["display_reply"], result["tool_result"], updated_memory, memory_update, False, ""
+        return reply, {"tool": tool, "arguments": args}, updated_memory, memory_update, False, ""
+
+    if looks_like_tool_call(reply):
+        tool = obj.get("tool", "") if isinstance(obj, dict) else "未知工具"
+        display = "刚才这个操作我这边还没接好，我不能假装已经办完。您换个说法，或者让家人帮您看看。"
+        return display, {"ok": False, "code": "INVALID_TOOL", "tool": tool, "reason": reason}, memory, None, True, reason
+
+    return reply, None, memory, None, False, ""

@@ -71,6 +71,13 @@
 - **默认适配器仍是 `outputs/adapter_3b_v4_2`**，它仍可能复述旧服务知识；本次只改设定、数据和校验，没有重训，也没有实现真实 MCP Client/Server。
 - 手机端工具契约、确认状态机、安全边界和 P0–P3 路线见 `docs/MCP_PHONE_SETUP.md`。
 
+## 0.9 本地工具执行兜底已补齐
+
+- 新增 `scripts/tool_runtime.py`，`infer.py` 与 `api_server.py` 共用同一套工具后处理。
+- `save_memory` 继续写入结构化记忆；`recall_memory` 从当前记忆精确取值并直接显示答案；`assess_cognition` 给出不虚构评分的演示回复；`mcp_list_tools` / `mcp_call` 在手机 MCP 未连接时明确说明不能操作。
+- 非法工具 JSON（例如 `explain_result`、`create_order`）不再进入对话历史，改为安全自然语言回复；API 同时返回 `tool_result`、`tool_blocked` 和 `block_reason`。
+- 17 个单元测试全部通过；默认适配器仍是 v4.2，本轮未重训。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\xiaoze`**（原目录名 `yiban` 已按用户要求改名；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）

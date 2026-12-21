@@ -16,9 +16,9 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from datagen.common import SYSTEM_BASE, fmt_time, WEEKDAYS
+from datagen.common import SYSTEM_BASE, fmt_time
 from tool_guard import parse_and_validate
-from memory_store import apply_save
+from tool_runtime import resolve_tool_reply
 
 
 def parse_args():
@@ -89,14 +89,15 @@ def main():
         with torch.no_grad():
             gen = model.generate(**inputs, **gen_kwargs)
         reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
-        print("小泽：" + reply)
         ok, obj, reason = parse_and_validate(reply)
-        if obj is not None and not ok:
-            print(f"  ⚠ 工具校验未通过（{reason}），软件端不会执行这条指令。")
-        if ok and obj.get("tool") == "save_memory":
-            memory, k, v = apply_save(memory, obj.get("arguments", {}))
-            print(f"  （已写入长期记忆：{k}={v}）")
-        history += [{"role": "user", "content": q}, {"role": "assistant", "content": reply}]
+        display_reply, tool_result, memory, memory_update, blocked, block_reason = resolve_tool_reply(
+            reply, memory, ok=ok, obj=obj, reason=reason, query_hint=q)
+        print("小泽：" + display_reply)
+        if blocked:
+            print(f"  ⚠ 工具校验未通过（{block_reason}），已改为安全回复。")
+        if memory_update:
+            print(f"  （已写入长期记忆：{memory_update['key']}={memory_update['value']}）")
+        history += [{"role": "user", "content": q}, {"role": "assistant", "content": display_reply}]
 
 
 if __name__ == "__main__":

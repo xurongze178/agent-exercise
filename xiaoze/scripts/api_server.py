@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from datagen.common import SYSTEM_BASE, fmt_time
 from tool_guard import parse_and_validate
-from memory_store import apply_save, load_store, save_store
+from memory_store import load_store, save_store
+from tool_runtime import resolve_tool_reply
 
 STATE = {}
 STORE_PATH = str(ROOT / "outputs" / "memory_store.json")
@@ -76,19 +77,25 @@ def chat(messages, memory="暂无", now=None, max_new_tokens=200, user_id=None):
                              pad_token_id=tok.pad_token_id)
     reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
     is_tool, obj, reason = parse_and_validate(reply)
-    out = {"reply": reply, "is_tool_call": bool(is_tool), "tool_call": obj if is_tool else None}
-    if obj is not None and not is_tool:
-        # 模型想调工具但校验失败：告诉软件端不要执行，并说明原因
+    query_hint = next((m.get("content", "") for m in reversed(messages) if m.get("role") == "user"), "")
+    display_reply, tool_result, new_memory, memory_update, blocked, block_reason = resolve_tool_reply(
+        reply, memory, ok=is_tool, obj=obj, reason=reason, query_hint=query_hint)
+    out = {
+        "reply": display_reply,
+        "is_tool_call": bool(is_tool and not blocked and obj and obj.get("tool") not in
+                             {"save_memory", "recall_memory", "assess_cognition", "mcp_list_tools", "mcp_call"}),
+        "tool_call": obj if is_tool and not blocked else None,
+        "tool_result": tool_result,
+    }
+    if blocked:
         out["tool_blocked"] = True
-        out["block_reason"] = reason
-    if is_tool and obj.get("tool") == "save_memory":
-        # 记忆结构化：save_memory 成功后立即写入对应键，并持久化（按 user_id 区分）
-        new_mem, k, v = apply_save(memory, obj.get("arguments", {}))
-        out["memory_updated"] = {"key": k, "value": v}
-        out["memory"] = new_mem
+        out["block_reason"] = block_reason
+    if memory_update:
+        out["memory_updated"] = memory_update
+        out["memory"] = new_memory
         if user_id:
             store = load_store(STORE_PATH)
-            store[user_id] = new_mem
+            store[user_id] = new_memory
             save_store(STORE_PATH, store)
     return out
 

@@ -1,0 +1,48 @@
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from tool_guard import parse_and_validate
+from tool_runtime import resolve_tool_reply
+
+
+class ToolRuntimeTest(unittest.TestCase):
+    def resolve(self, reply, memory="暂无", hint=""):
+        ok, obj, reason = parse_and_validate(reply)
+        return resolve_tool_reply(reply, memory, ok=ok, obj=obj, reason=reason, query_hint=hint)
+
+    def test_save_memory_is_executed_locally(self):
+        reply = '{"tool": "save_memory", "arguments": {"category": "family", "content": "儿子叫李强"}}'
+        shown, result, memory, update, blocked, _ = self.resolve(reply)
+        self.assertFalse(blocked)
+        self.assertIn("李强", shown)
+        self.assertIn("儿子=李强", memory)
+        self.assertEqual(update, {"key": "儿子", "value": "李强"})
+
+    def test_recall_memory_uses_real_memory(self):
+        reply = '{"tool": "recall_memory", "arguments": {"query": "儿子的名字"}}'
+        shown, result, _, _, blocked, _ = self.resolve(reply, "儿子=李强（在太原工作）")
+        self.assertFalse(blocked)
+        self.assertTrue(result["found"])
+        self.assertIn("李强", shown)
+
+    def test_invalid_tool_becomes_safe_reply(self):
+        reply = '{"tool": "create_order", "arguments": {"service": "food"}}'
+        shown, result, _, _, blocked, _ = self.resolve(reply)
+        self.assertTrue(blocked)
+        self.assertNotIn("create_order", shown)
+        self.assertEqual(result["code"], "INVALID_TOOL")
+
+    def test_mcp_call_reports_not_connected(self):
+        reply = '{"tool": "mcp_call", "arguments": {"server": "phone", "tool": "phone_prepare_order", "arguments": {}}}'
+        shown, result, _, _, blocked, _ = self.resolve(reply)
+        self.assertFalse(blocked)
+        self.assertIn("还没连上", shown)
+        self.assertEqual(result["code"], "MCP_NOT_CONNECTED")
+
+
+if __name__ == "__main__":
+    unittest.main()
