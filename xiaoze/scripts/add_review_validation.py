@@ -24,15 +24,29 @@ def add_validation_to_workbook(workbook_path):
     workbook_path = Path(workbook_path)
     workbook = load_workbook(workbook_path)
     sheet = workbook["review_queue"]
+    guide_name = "问题类型说明"
 
     headers = [cell.value for cell in sheet[1]]
     score_column = headers.index("评分") + 1
     action_column = headers.index("处理") + 1
     issue_column = headers.index("问题类型") + 1
+    option_column = issue_column + 5
+    option_letter = sheet.cell(1, option_column).column_letter
+    for row_index, item in enumerate(ISSUE_TYPES, start=2):
+        sheet.cell(row_index, option_column, item)
+    sheet.column_dimensions[option_letter].hidden = True
 
     score_validation = DataValidation(type="list", formula1='"5,4,3,2,1"', allow_blank=True)
     action_validation = DataValidation(type="list", formula1='"keep,edit,drop"', allow_blank=False)
-    issue_validation = DataValidation(type="list", formula1=",".join(f'"{item}"' for item in ISSUE_TYPES), allow_blank=True)
+    issue_validation = DataValidation(
+        type="list",
+        formula1=f"${option_letter}$2:${option_letter}${len(ISSUE_TYPES) + 1}",
+        allow_blank=True,
+    )
+    issue_validation.showDropDown = False
+    issue_validation.showInputMessage = True
+    issue_validation.promptTitle = "问题类型"
+    issue_validation.prompt = "点击下拉选择；多个问题可用 | 分隔后手工补充。"
     issue_validation.showErrorMessage = False
     issue_validation.errorTitle = "建议值"
     issue_validation.error = "可直接使用下拉建议；多个问题请用 | 分隔后手工补充。"
@@ -45,7 +59,6 @@ def add_validation_to_workbook(workbook_path):
     action_validation.add(f"{sheet.cell(1, action_column).column_letter}2:{sheet.cell(1, action_column).column_letter}{sheet.max_row}")
     issue_validation.add(f"{sheet.cell(1, issue_column).column_letter}2:{sheet.cell(1, issue_column).column_letter}{sheet.max_row}")
 
-    guide_name = "问题类型说明"
     if guide_name in workbook.sheetnames:
         del workbook[guide_name]
     guide = workbook.create_sheet(guide_name)
