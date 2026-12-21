@@ -38,7 +38,7 @@ def main():
             sys.exit(1)
         print(f"【{name}】")
         print("  用户：", payload["messages"][-1]["content"])
-        print("  小忆：", r["reply"])
+        print("  小泽：", r["reply"])
         if r["is_tool_call"]:
             print("  → 识别为工具调用：", r["tool_call"])
         print()

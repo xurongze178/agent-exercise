@@ -194,7 +194,7 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 `data/sft/train.jsonl` 每行一条：
 ```json
 {"messages":[
-  {"role":"system","content":"你是“忆伴”智能陪伴机器人里的AI助手...【当前时间】2026-12-09 09:00（周三）\n【长期记忆】暂无"},
+  {"role":"system","content":"你叫“小泽”，是“忆伴”智能陪伴机器人里的AI助手...【当前时间】2026-12-09 09:00（周三）\n【长期记忆】暂无"},
   {"role":"user","content":"明早八点提醒我吃药"},
   {"role":"assistant","content":"{\"tool\":\"set_reminder\",\"arguments\":{\"time\":\"2026-12-10 08:00\",\"content\":\"吃药\"}}"}
 ]}

@@ -98,7 +98,7 @@ def main():
         passed += int(ok)
         print(f"{'✅' if ok else '❌'} {name}")
         print(f"   用户：{turns[-1]}")
-        print(f"   小忆：{last[:130]}")
+        print(f"   小泽：{last[:130]}")
         if is_json and not ok_tool and reason:
             print(f"   （校验层：{reason}）")
         print()

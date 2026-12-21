@@ -94,7 +94,7 @@
 {"id": "test_0094", "category": "health_daily", "intent": "tinnitus", "ref": "耳朵嗡嗡响先别着急，别熬夜别着急上火；要是突然听不清了，当天就去耳鼻喉科看。", "base": "", "tuned": "听不清就让对方大声说，别不好意思；要是越来越重，去配个助听器。"}
 {"id": "test_0095", "category": "platform_faq", "intent": "charge", "ref": "放回底座就自动充电，充满约3小时；如果底座灯不亮，您喊护理员看看插头。", "base": "", "tuned": "您别急，慢慢说，哪里不舒服？"}
 {"id": "test_0096", "category": "tool_call", "intent": "create_service_order", "ref": "{\"tool\": \"create_service_order\", \"arguments\": {\"service\": \"haircut\"}}", "base": "", "tuned": "好呀，您想让家人还是护理员来您家？"}
-{"id": "test_0097", "category": "chitchat_identity", "intent": "child_chat", "ref": "能陪着阿姨我也高兴，您有空多给她打打电话，她最惦记的就是您。", "base": "", "tuned": "能陪着您我高兴。您有事尽管喊我，小忆一直在。"}
+{"id": "test_0097", "category": "chitchat_identity", "intent": "child_chat", "ref": "能陪着阿姨我也高兴，您有空多给她打打电话，她最惦记的就是您。", "base": "", "tuned": "能陪着您我高兴。您有事尽管喊我，小泽一直在。"}
 {"id": "test_0098", "category": "tool_call", "intent": "save_memory", "ref": "{\"tool\": \"save_memory\", \"arguments\": {\"category\": \"health\", \"content\": \"左耳听力不好\"}}", "base": "", "tuned": "{\"tool\": \"save_memory\", \"arguments\": {\"category\": \"health\", \"content\": \"左耳听力不好\"}}"}
 {"id": "test_0099", "category": "tool_call", "intent": "log_aging_record", "ref": "{\"tool\": \"log_aging_record\", \"arguments\": {\"type\": \"mobility\", \"value\": \"走路没劲\", \"note\": \"近半个月走路越来越没劲\"}}", "base": "", "tuned": "{\"tool\": \"log_aging_record\", \"arguments\": {\"type\": \"mobility\", \"value\": \"走路变慢\", \"note\": \"近两周明显\"}}"}
 {"id": "test_0100", "category": "ad_screening", "intent": "worry_self", "ref": "要是忘事越来越重，反复问同一件事、忘了怎么用熟悉的东西、出门找不到路，就建议去医院记忆门诊看看。", "base": "", "tuned": "您先别慌也别拖，要是最近反复忘事、认错人，就尽快挂神经内科或记忆门诊。我先帮您做记忆小测，但不作诊断。"}

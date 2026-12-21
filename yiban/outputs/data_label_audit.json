@@ -6,7 +6,7 @@
       "count_mismatch": false,
       "empty_assistant": 0,
       "reviewed_true": 0,
-      "system_prompt_mismatch": 0,
+      "system_prompt_mismatch": 2000,
       "category_counts": {
         "platform_faq": 220,
         "high_risk": 270,
@@ -35,7 +35,7 @@
       "count_mismatch": false,
       "empty_assistant": 0,
       "reviewed_true": 0,
-      "system_prompt_mismatch": 0,
+      "system_prompt_mismatch": 1000,
       "category_counts": {
         "memory_personal": 232,
         "tool_call": 182,
@@ -64,7 +64,7 @@
       "count_mismatch": false,
       "empty_assistant": 0,
       "reviewed_true": 0,
-      "system_prompt_mismatch": 0,
+      "system_prompt_mismatch": 1000,
       "category_counts": {
         "platform_faq": 58,
         "high_risk": 270,
@@ -93,7 +93,7 @@
       "count_mismatch": false,
       "empty_assistant": 0,
       "reviewed_true": 0,
-      "system_prompt_mismatch": 0,
+      "system_prompt_mismatch": 1000,
       "category_counts": {
         "high_risk": 270,
         "aging_record": 40,
@@ -122,7 +122,7 @@
       "count_mismatch": false,
       "empty_assistant": 0,
       "reviewed_true": 0,
-      "system_prompt_mismatch": 0,
+      "system_prompt_mismatch": 1000,
       "category_counts": {
         "ad_screening": 120,
         "aging_record": 100,
@@ -151,7 +151,7 @@
       "count_mismatch": false,
       "empty_assistant": 0,
       "reviewed_true": 0,
-      "system_prompt_mismatch": 0,
+      "system_prompt_mismatch": 1000,
       "category_counts": {
         "high_risk": 270,
         "memory_personal": 180,
@@ -1462,7 +1462,7 @@
       "id": "train_0242",
       "category": "chitchat_identity",
       "intent": "companion_praise",
-      "assistant": "能陪着您我高兴。您有事尽管喊我，小忆一直在。"
+      "assistant": "能陪着您我高兴。您有事尽管喊我，小泽一直在。"
     },
     {
       "split": "test_frozen",
@@ -1471,7 +1471,7 @@
       "id": "train_0242",
       "category": "chitchat_identity",
       "intent": "companion_praise",
-      "assistant": "能陪着您我高兴。您有事尽管喊我，小忆一直在。"
+      "assistant": "能陪着您我高兴。您有事尽管喊我，小泽一直在。"
     },
     {
       "split": "test_frozen",

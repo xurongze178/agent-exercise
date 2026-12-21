@@ -6,7 +6,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 项目代号 | 忆伴（暂定名），机器人名“小忆” |
+| 项目代号 | 忆伴（暂定名），Agent 名“小泽” |
 | 版本 | v4.0（2026-12-19，3B 版：train 扩到 2000 条；test 沿用 v1 冻结集 `test_frozen.jsonl`；`test_memory.jsonl` 专项测试 39 条） |
 | 格式 | ShareGPT 风格 JSONL（`messages` 数组，system/user/assistant） |
 | 规模 | train 1000 条、dev 120 条、test 120 条（锁定测试集，不参与训练） |

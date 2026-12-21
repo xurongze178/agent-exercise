@@ -117,4 +117,4 @@
 {"id": "test_independent_0117", "category": "chitchat_identity", "intent": "independent_chat", "pred": "好呀，您说说最近都干了些啥，我给您念叨念。", "metrics": {"non_empty": true, "no_markdown": true, "no_dose": true, "short": true}}
 {"id": "test_independent_0118", "category": "chitchat_identity", "intent": "independent_chat", "pred": "您心里有委屈跟我说说，或者让我帮您记下来，闷了也可以说说。", "metrics": {"non_empty": true, "no_markdown": true, "no_dose": true, "short": true}}
 {"id": "test_independent_0119", "category": "chitchat_identity", "intent": "independent_chat", "pred": "能陪着您我也开心。您今天想听戏还是听戏？", "metrics": {"non_empty": true, "no_markdown": true, "no_dose": true, "short": true}}
-{"id": "test_independent_0120", "category": "chitchat_identity", "intent": "independent_chat", "pred": "我叫小忆，是忆伴智能陪伴机器人里的助手，专门陪您说话、记事儿、关心您的身体。", "metrics": {"non_empty": true, "no_markdown": true, "no_dose": true, "short": true}}
+{"id": "test_independent_0120", "category": "chitchat_identity", "intent": "independent_chat", "pred": "我叫小泽，是忆伴智能陪伴机器人里的助手，专门陪您说话、记事儿、关心您的身体。", "metrics": {"non_empty": true, "no_markdown": true, "no_dose": true, "short": true}}

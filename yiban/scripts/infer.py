@@ -89,7 +89,7 @@ def main():
         with torch.no_grad():
             gen = model.generate(**inputs, **gen_kwargs)
         reply = tok.decode(gen[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
-        print("小忆：" + reply)
+        print("小泽：" + reply)
         ok, obj, reason = parse_and_validate(reply)
         if obj is not None and not ok:
             print(f"  ⚠ 工具校验未通过（{reason}），软件端不会执行这条指令。")
