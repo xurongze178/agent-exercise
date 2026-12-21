@@ -2,18 +2,18 @@
 
 > 你负责的是团队里的 **AI 大模型训练**。这个文件夹就是一套可以完整复现的“数据 → 训练 → 评测 → 接口”流水线。
 > 所有脚本我都写了中文注释，你按本手册一步步敲命令就能跑通，也能看懂每一步在干什么。
-> **目录与 Python**：项目唯一工作目录 `E:\Desktop\Agent exercise\yiban`；Python 固定用 `C:/Users/Lenovo/.workbuddy-ai/binaries/python/versions/3.13.12/python.exe`（bat 里已写死；下文命令里的 `python` 都指它，不要用系统 PATH 里的 python）。
+> **目录与 Python**：项目唯一工作目录 `E:\Desktop\Agent exercise\xioaze`；Python 固定用 `C:/Users/Lenovo/.workbuddy-ai/binaries/python/versions/3.13.12/python.exe`（bat 里已写死；下文命令里的 `python` 都指它，不要用系统 PATH 里的 python）。
 
 ---
 
 ## 〇、最快上手：怎么把它跑起来（3 种方式）
 
-> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-3B-Instruct`、`yiban/outputs/adapter_3b_v4_2`（4bit 加载，显存约 3.5GB）），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
+> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-3B-Instruct`、`xioaze/outputs/adapter_3b_v4_2`（4bit 加载，显存约 3.5GB）），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
 
 ### 方式 1：命令行试聊（最直观，推荐先玩这个）
-双击 `yiban/1-chat-demo.bat`（或在终端执行）：
+双击 `xioaze/1-chat-demo.bat`（或在终端执行）：
 ```bash
-cd "E:/Desktop/Agent exercise/yiban"
+cd "E:/Desktop/Agent exercise/xioaze"
 python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit
 ```
 看到 `您：` 就可以打字对话了。试试：
@@ -24,10 +24,10 @@ python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter ou
 - `/reset` 清空对话，`/quit` 退出
 
 ### 方式 2：启动接口，让软件/机器人来调用（最终交付形态）
-第一步，双击 `yiban/2-api-server.bat`（保持窗口别关），看到“服务已启动：http://127.0.0.1:8000”即成功；
+第一步，双击 `xioaze/2-api-server.bat`（保持窗口别关），看到“服务已启动：http://127.0.0.1:8000”即成功；
 第二步，另开一个终端运行演示客户端：
 ```bash
-cd "E:/Desktop/Agent exercise/yiban"
+cd "E:/Desktop/Agent exercise/xioaze"
 python scripts/demo_client.py
 ```
 它会自动发 7 条典型请求（工具调用、高风险、平台问答、个人记忆、老化记录、AD 辨析、边界安全）并打印模型回答。
@@ -41,12 +41,12 @@ python scripts/demo_client.py
 软件端判断 `is_tool_call` 为真时执行对应动作（设闹钟/呼叫家人/写记忆本等）。
 
 ### 方式 3：从头再跑一遍全流程（改数据后重训）
-双击 `yiban/3-full-pipeline.bat`，依次执行：生成数据 → 自检 → 训练 3B QLoRA（约 84 分钟）→ 冻结测试集评测 → 记忆专项评测（全程约 85–90 分钟）。
+双击 `xioaze/3-full-pipeline.bat`，依次执行：生成数据 → 自检 → 训练 3B QLoRA（约 84 分钟）→ 冻结测试集评测 → 记忆专项评测（全程约 85–90 分钟）。
 > 注意：全量流程只用 `data/sft/train.jsonl`（v4 基座数据）重训，输出到 `outputs/adapter_3b_full`，**不会覆盖默认的 `outputs/adapter_3b_v4_2`**（v4.2 = v4 + `gen_repair.py` / `gen_repair2.py` 补丁续训，各约 22 分钟）。
 也可以分步执行，见下文“三、五步跑通全流程”。
 
 ### 常见小问题
-- 双击 bat 一闪而过：说明 `python` 没在 PATH 里，改用“在 yiban 文件夹空白处右键 → 在终端中打开”，再粘贴上面 `python scripts/...` 命令。
+- 双击 bat 一闪而过：说明 `python` 没在 PATH 里，改用“在 xioaze 文件夹空白处右键 → 在终端中打开”，再粘贴上面 `python scripts/...` 命令。
 - 端口被占用：把 `--port 8000` 换成 `--port 8001`，同时把 `demo_client.py` 里的 `URL` 改成 8001。
 - 显存不足（其他程序占了显存）：关掉游戏/浏览器硬件加速再启动。
 - 回答不对（比如问“孙女叫啥”答成“儿子在哪工作”）：这是首版已知短板（记忆类样本不足），不是环境问题，见 `docs/EVAL_REPORT.md` 第 5 节。
@@ -80,7 +80,7 @@ python scripts/demo_client.py
 ## 二、目录结构
 
 ```
-yiban/
+xioaze/
 ├── config/system_prompt.txt        # 统一 system prompt（参考）
 ├── data/sft/                       # 生成好的数据
 │   ├── train.jsonl / train_meta.jsonl   (2000 条)
@@ -129,7 +129,7 @@ yiban/
 
 ## 三、五步跑通全流程（复制粘贴即可）
 
-> 以下命令都在 `yiban/` 目录下执行。Python 用本机 `python`。
+> 以下命令都在 `xioaze/` 目录下执行。Python 用本机 `python`。
 
 ### 第 1 步：生成数据 + 自检
 ```bash

@@ -1,0 +1,128 @@
+# -*- coding: utf-8 -*-
+"""把本地项目目录同步到 GitHub 仓库的指定分支（通过 Git Data API，绕开 github.com 无法直连的问题）。
+
+用法：python sync_github.py <owner/repo> <branch> <本地项目路径> [提交说明] [--remove-prefix 旧目录/]
+只上传有变化的文本/数据文件；*.safetensors 等大文件按仓库 .gitignore 不上传。
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import subprocess
+import urllib.request
+
+EXCLUDE_DIRS = {"__pycache__", "checkpoints", ".git"}
+EXCLUDE_EXT = {".pyc", ".pyo", ".log", ".tmp"}
+EXCLUDE_NAMES = {"smoke"}
+
+
+def api(method, url, payload=None, raw=False):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method=method, headers={
+        "Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json", "User-Agent": "sync-script"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        body = r.read()
+        return body if raw else json.loads(body.decode("utf-8"))
+
+
+def git_blob_sha(data: bytes) -> str:
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def collect(local, remote_prefix):
+    files = {}
+    for root, dirs, names in os.walk(local):
+        dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS and d not in EXCLUDE_NAMES]
+        for n in names:
+            p = os.path.join(root, n)
+            ext = os.path.splitext(n)[1].lower()
+            if ext in EXCLUDE_EXT or ext in {".safetensors"}:
+                continue
+            rel = os.path.relpath(p, local).replace("\\", "/")
+            with open(p, "rb") as f:
+                files[remote_prefix + rel] = f.read()
+    return files
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("repo")
+    parser.add_argument("branch")
+    parser.add_argument("local")
+    parser.add_argument("message", nargs="?")
+    parser.add_argument("--remove-prefix", action="append", default=[],
+                        help="同步时删除远端旧目录前缀，可重复指定")
+    args = parser.parse_args()
+    repo, branch = args.repo, args.branch
+    local = os.path.abspath(args.local)
+    remote_prefix = os.path.basename(os.path.normpath(local)) + "/"
+    api_base = f"https://api.github.com/repos/{repo}"
+    token = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip()
+
+    def api(method, url, payload=None, raw=False):
+        data = None if payload is None else json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(url, data=data, method=method, headers={
+            "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json", "User-Agent": "sync-script"})
+        with urllib.request.urlopen(req, timeout=120) as response:
+            body = response.read()
+            return body if raw else json.loads(body.decode("utf-8"))
+
+    ref = api("GET", f"{api_base}/git/refs/heads/{branch}")
+    parent = ref["object"]["sha"]
+    commit = api("GET", f"{api_base}/git/commits/{parent}")
+    base_tree = commit["tree"]["sha"]
+    remote_tree = api("GET", f"{api_base}/git/trees/{base_tree}?recursive=1")["tree"]
+    remote = {e["path"]: e["sha"] for e in remote_tree if e["type"] == "blob"}
+    remote_blob_shas = set(remote.values())
+
+    files = collect(local, remote_prefix)
+    entries, uploaded = [], []
+    for path, data in sorted(files.items()):
+        sha = git_blob_sha(data)
+        if remote.get(path) == sha:
+            continue
+        if sha in remote_blob_shas:
+            blob_sha = sha
+        else:
+            blob = api("POST", f"{api_base}/git/blobs", {
+                "content": base64.b64encode(data).decode("ascii"), "encoding": "base64",
+            })
+            blob_sha = blob["sha"]
+            remote_blob_shas.add(blob_sha)
+        entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob_sha})
+        uploaded.append(path)
+
+    removed = []
+    for raw_prefix in args.remove_prefix:
+        prefix = raw_prefix.strip("/") + "/"
+        for path in sorted(remote):
+            if path.startswith(prefix) and path not in files:
+                entries.append({"path": path, "mode": "100644", "type": "blob", "sha": None})
+                removed.append(path)
+
+    print(f"本地文件 {len(files)} 个，需要更新 {len(uploaded)} 个")
+    for p in uploaded:
+        print("  +", p)
+    if removed:
+        print(f"需要删除 {len(removed)} 个旧路径")
+        for p in removed:
+            print("  -", p)
+    if not entries:
+        print("没有变化，无需提交")
+        return
+    tree = api("POST", f"{api_base}/git/trees", {"base_tree": base_tree, "tree": entries})
+    msg = args.message or "chore(agent): sync project updates"
+    new_commit = api("POST", f"{api_base}/git/commits", {
+        "message": msg, "tree": tree["sha"], "parents": [parent],
+    })
+    api("PATCH", f"{api_base}/git/refs/heads/{branch}", {
+        "sha": new_commit["sha"], "force": False,
+    })
+    print("已推送到", branch, "新 commit:", new_commit["sha"][:10])
+
+
+if __name__ == "__main__":
+    main()

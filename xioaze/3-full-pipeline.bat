@@ -4,8 +4,8 @@ cd /d "%~dp0"
 set "PY=C:/Users/Lenovo/.workbuddy-ai/binaries/python/versions/3.13.12/python.exe"
 set "MODEL=D:/yiban_models/Qwen2.5-3B-Instruct"
 set "OUT=outputs\adapter_3b_full"
-echo [Yiban] working dir: %CD%
-echo [Yiban] python: %PY%
+echo [Xiaoze] working dir: %CD%
+echo [Xiaoze] python: %PY%
 if not exist "%PY%" (echo [ERROR] python not found & pause & exit /b 1)
 if not exist "scripts\gen_data.py" (echo [ERROR] script not found: scripts\gen_data.py & pause & exit /b 1)
 if not exist "scripts\train_lora.py" (echo [ERROR] script not found: scripts\train_lora.py & pause & exit /b 1)
@@ -59,5 +59,5 @@ echo [ERROR] 上一步执行失败，流程已中止（code=%errorlevel%），�
 
 :end
 echo.
-echo [Yiban] program exited, code=%errorlevel%
+echo [Xiaoze] program exited, code=%errorlevel%
 pause
