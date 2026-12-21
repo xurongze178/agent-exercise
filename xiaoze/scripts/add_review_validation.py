@@ -113,14 +113,8 @@ def add_validation_to_workbook(workbook_path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--workbook", default=str(ROOT / "outputs" / "review" / "review_sheet.xlsx"))
-    parser.add_argument("--copy-to", default="")
     args = parser.parse_args()
     workbook_path = Path(args.workbook)
-    if args.copy_to:
-        target = Path(args.copy_to)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(workbook_path.read_bytes())
-        workbook_path = target
     add_validation_to_workbook(workbook_path)
 
 
