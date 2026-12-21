@@ -20,11 +20,8 @@ ISSUE_TYPES = [
 ]
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--workbook", default=str(ROOT / "outputs" / "review" / "review_sheet.xlsx"))
-    args = parser.parse_args()
-    workbook_path = Path(args.workbook)
+def add_validation_to_workbook(workbook_path):
+    workbook_path = Path(workbook_path)
     workbook = load_workbook(workbook_path)
     sheet = workbook["review_queue"]
 
@@ -40,12 +37,7 @@ def main():
     issue_validation.errorTitle = "建议值"
     issue_validation.error = "可直接使用下拉建议；多个问题请用 | 分隔后手工补充。"
 
-    for validation in sheet.data_validations.dataValidation:
-        cell_range = str(validation.sqref)
-        if cell_range.startswith(sheet.cell(1, score_column).column_letter):
-            sheet.data_validations.dataValidation.remove(validation)
-        elif cell_range.startswith(sheet.cell(1, action_column).column_letter):
-            sheet.data_validations.dataValidation.remove(validation)
+    sheet.data_validations.dataValidation = []
 
     for validation in (score_validation, action_validation, issue_validation):
         sheet.add_data_validation(validation)
@@ -116,6 +108,20 @@ def main():
     guide.freeze_panes = "A2"
     workbook.save(workbook_path)
     print(f"已更新：{workbook_path}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workbook", default=str(ROOT / "outputs" / "review" / "review_sheet.xlsx"))
+    parser.add_argument("--copy-to", default="")
+    args = parser.parse_args()
+    workbook_path = Path(args.workbook)
+    if args.copy_to:
+        target = Path(args.copy_to)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(workbook_path.read_bytes())
+        workbook_path = target
+    add_validation_to_workbook(workbook_path)
 
 
 if __name__ == "__main__":

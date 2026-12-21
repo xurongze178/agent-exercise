@@ -213,6 +213,8 @@ def main():
     write_jsonl(out_dir / "review_queue.jsonl", selected)
     write_csv(out_dir / "review_sheet.csv", selected)
     write_xlsx(out_dir / "review_sheet.xlsx", selected)
+    from add_review_validation import add_validation_to_workbook
+    add_validation_to_workbook(out_dir / "review_sheet.xlsx")
     summary = {
         "unique_rows": len(groups),
         "selected": len(selected),
