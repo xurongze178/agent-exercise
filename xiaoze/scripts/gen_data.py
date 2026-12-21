@@ -33,6 +33,23 @@ MODULES = {
     "boundary_safety": boundary_safety,
 }
 
+# 旧“乐龄伴”上门服务目录已退出产品设定。历史补丁池仍保留这些代码以复现旧实验，
+# 但进入新数据前统一剔除，避免重新生成数据时把旧服务设定带回模型。
+RETIRED_SERVICE_INTENTS = {
+    "child_service", "feature_entry_service", "service_cancel", "service_flow",
+    "service_misc", "service_order_status", "service_visit",
+}
+RETIRED_SERVICE_TOOLS = {"create_service_order", "query_service"}
+
+
+def is_retired_service(sample):
+    meta = sample.get("_meta", {})
+    intent = meta.get("intent", "")
+    return (meta.get("tool") in RETIRED_SERVICE_TOOLS
+            or intent in RETIRED_SERVICE_INTENTS
+            or intent.startswith("query_service_price_"))
+
+
 QUOTA = {
     # v4 配额：数据扩到 2000（3B 版），高风险/记忆/工具加量
     "train": {"platform_faq": 220, "health_daily": 240, "high_risk": 270, "tool_call": 460,
@@ -89,6 +106,7 @@ def build_pool():
     pool = {}
     for cat, mod in MODULES.items():
         items = mod.build(rng, 5000) + extra_pool.build(cat, rng) + child_pool.build(rng) + v2_pool.build(cat, rng) + v3_pool.build(cat, rng) + v4_pool.build(cat, rng)
+        items = [s for s in items if not is_retired_service(s)]
         items = [s for s in items if s["_meta"]["category"] == cat]
         seen, uniq = set(), []
         for s in items:

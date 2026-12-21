@@ -21,9 +21,6 @@ add("platform_faq", "child_view", ["在哪看我妈今天的血压", "怎么看�
 add("platform_faq", "child_alert", ["收到跌倒告警我第一步做什么", "手机弹出红色告警怎么办", "告警中心里怎么看详情"],
     ["先点开“告警中心”看时间和类型，马上给老人或护理员打电话；没人接就联系邻居或直接拨120。",
      "别慌，先看告警详情，再打老人电话核实；情况紧急直接打120，同时联系护理员上门。"], side="child")
-add("platform_faq", "child_service", ["我想给我爸订一周午餐怎么操作", "在外地能替我妈约保洁吗", "给老人约陪诊要填啥"],
-    ["小程序首页点“服务预约”选助餐，日期能连着选，地址填老人家的，提交后护理员会电话确认。",
-     "能，在“忆伴家人”小程序点“服务预约”，选项目、时间和老人地址；陪诊要写上医院和科室。"], side="child")
 add("platform_faq", "child_reminder", ["怎么远程给我妈设个吃药提醒", "我能替老人加提醒吗", "设好的提醒怎么改"],
     ["在小程序点“提醒”，选好时间和事项，到点机器人会语音提醒老人，您也能看到完成情况。",
      "能，在小程序“提醒”里点加号，填时间事项；想改就点开那条，改时间或删掉都行。"], side="child")
@@ -151,13 +148,6 @@ CHILD_TOOLS = [
         ("帮我妈设个明天下午三点量血压的提醒", ("rem_child", 1, 15, 0, "量血压")),
         ("给我爸设个明天早上六点半起床的提醒", ("rem_child", 1, 6, 30, "起床")),
     ]),
-    ("create_service_order", [
-        ("帮我妈约个明天的保洁", ("order_child", "cleaning", 1, 10, 0)),
-        ("给我爸约个后天的理发", ("order_child", "haircut", 2, 15, 0)),
-        ("帮我妈订明天的午餐", ("order_child", "meal", 1, 11, 30)),
-        ("帮我爸约个下周一的陪诊", ("order_wd_child", "escort", 0, 9, 0)),
-        ("帮我妈约个周四上午的理发", ("order_wd_child", "haircut", 3, 10, 0)),
-    ]),
     ("query_health", [
         ("帮我查查我妈这周的血压", ("qh_child", "blood_pressure", "last_week")),
         ("看看我爸今天的睡眠记录", ("qh_child", "sleep", "today")),
@@ -208,19 +198,6 @@ def build(rng):
                     t += timedelta(days=1)
                 a = tool_json("set_reminder", time=t.strftime("%Y-%m-%d %H:%M"), content=content)
                 tool, risk = "set_reminder", "low"
-            elif kind == "order_child":
-                _, svc, day, hh, mm = sp
-                t = (now + timedelta(days=day)).replace(hour=hh, minute=mm)
-                if t <= now:
-                    t += timedelta(days=1)
-                a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                tool, risk = "create_service_order", "low"
-            elif kind == "order_wd_child":
-                _, svc, wd, hh, mm = sp
-                days = (wd - now.weekday()) % 7 or 7
-                t = (now + timedelta(days=days)).replace(hour=hh, minute=mm)
-                a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                tool, risk = "create_service_order", "low"
             elif kind == "qh_child":
                 _, metric, period = sp
                 a = tool_json("query_health", metric=metric, period=period)
@@ -256,13 +233,6 @@ def build(rng):
                     t = (now + timedelta(days=day)).replace(hour=hh, minute=mm)
                     a = tool_json("set_reminder", time=t.strftime("%Y-%m-%d %H:%M"), content=content)
                     tool = "set_reminder"
-                elif kind == "order_child":
-                    _, svc, day, hh, mm = sp
-                    t = (now + timedelta(days=day)).replace(hour=hh, minute=mm)
-                    if t <= now:
-                        t += timedelta(days=1)
-                    a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                    tool = "create_service_order"
                 elif kind == "qh_child":
                     _, metric, period = sp
                     a = tool_json("query_health", metric=metric, period=period)

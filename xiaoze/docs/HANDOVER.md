@@ -62,6 +62,15 @@
 - 去重后总样本 2351 条；同一回答在多套数据中重复时只审一次，回写时同步标记所有对应 meta。
 - 本轮只生成审核工具，未修改任何 `reviewed` 状态，也未启动训练。
 
+## 0.8 产品设定已切换为手机 MCP，尚未重训
+
+- 已从当前 system prompt、产品事实和数据生成器移除助餐、助洁、助浴、理发、陪诊、康复训练、心理咨询、文化娱乐及“服务预约”入口。
+- 新增 `mcp_list_tools` / `mcp_call` 协议级工具和手机 MCP 行为样本，覆盖点外卖、查机票火车票、叫车、查订单、生成待确认草稿、未连接/失败/隐私说明。
+- `scripts/tool_guard.py` 会校验 `phone` server、工具名字符集和参数对象；运行时仍必须拿 `tools/list` 再核对真实工具名。
+- 临时目录完整生成并自检通过：train 2000 / dev 120 / test 120，错误 0，旧服务关键词命中 0；`tests/test_mcp_settings.py` 通过。
+- **默认适配器仍是 `outputs/adapter_3b_v4_2`**，它仍可能复述旧服务知识；本次只改设定、数据和校验，没有重训，也没有实现真实 MCP Client/Server。
+- 手机端工具契约、确认状态机、安全边界和 P0–P3 路线见 `docs/MCP_PHONE_SETUP.md`。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\xiaoze`**（原目录名 `yiban` 已按用户要求改名；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
@@ -94,7 +103,7 @@
 
 ## 4. 数据/代码地图
 
-- 数据生成：`scripts/gen_data.py`（合并 `datagen/` 下 9 个分类模块 + `extra_pool` / `child_pool` / `v2_pool` / `v3_pool` / `v4_pool`，配额在 `gen_data.py` 的 `QUOTA`）；产品事实集中在 `datagen/common.py`（`SERVICES/FEATURES/SYSTEM_BASE`）
+- 数据生成：`scripts/gen_data.py`（合并 `datagen/` 下 9 个分类模块 + `extra_pool` / `child_pool` / `v2_pool` / `v3_pool` / `v4_pool`，配额在 `gen_data.py` 的 `QUOTA`）；产品事实集中在 `datagen/common.py`（`FEATURES/TOOL_SCHEMAS/SYSTEM_BASE`），旧服务样本会在汇总时被过滤
 - 记忆结构化：`datagen/memfmt.py`（旧文本→`键=值` 映射）、`scripts/memory_store.py`（save_memory 自动写入键）、`docs/MEMORY_SPEC.md`
 - 校验兜底：`scripts/tool_guard.py`（拦截编造工具/错误枚举，含 category 英文别名归一化）
 - 补丁数据：`scripts/datagen/v4_1_pool.py`、`gen_repair.py`、`gen_repair2.py` → `data/sft_repair`、`data/sft_repair2`
@@ -104,9 +113,9 @@
 
 ## 5. 下次接着做什么（详见 docs/ROADMAP.md）
 
-- **P0**：等队长/产品确认 `OPEN_QUESTIONS.md` 的 Q2/Q4/Q5/Q6/Q7（项目名、小程序名、8 项价目、功能入口、定位/发票/投诉、重复提醒）→ 改 `common.py` → 重新生成 → 重训；~~修评分口径~~（已完成 2026-12-20）；与软硬件联调 `api_server`
+- **P0**：确认 `OPEN_QUESTIONS.md` 的 Q2/Q4/Q5/Q6/Q7（项目名、小程序名、MCP 首批平台、功能入口、定位/发票/投诉、重复提醒）；按 `docs/MCP_PHONE_SETUP.md` 先做 mock MCP Server/Client，再生成数据、审核并重训；与软硬件联调 `api_server`
 - **P1**：① 均衡回放集已生成（`data/sft_replay`），**待补丁重训**：从 v4.2 续训 `--resume_adapter outputs/adapter_3b_v4_2 --data_dir data/sft_replay --epochs 1 --lr 5e-5 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_v4_3`（2026-12-20 两次尝试：第一次约 step 8 静默退出原因未明；第二次 125 步已跑完、dev 评测阶段被手动停止，未保存适配器，需重跑约 22–25 分钟）；② 记忆两段式（程序按 `键` 精确取值 + 模型润色，训练数据加 `【相关记忆】` 格式样本——纯推理注入已验证无效）；③ 人工 30–50 条 5 分制评测
-- **P2**：RAG 知识库（价目/入口/流程/FAQ，解决 90 答成 180 元）、答辩图表、3 分钟演示脚本、数据人工审核（当前 `reviewed=false`）
+- **P2**：RAG 知识库（平台 FAQ、手机工具清单、确认流程）、答辩图表、3 分钟演示脚本、数据人工审核（当前 `reviewed=false`）
 
 ## 6. 踩过的坑（避免重犯）
 

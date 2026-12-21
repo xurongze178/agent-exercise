@@ -131,46 +131,114 @@ def build(rng, n):
             out.append(_json_sample("contact_family", [("user", u), ("assistant", tool_json("contact_family", contact=contact))],
                                     now, "contact_family", noise=rng.choice(["clean", "colloquial"])))
 
-    # ---------------- create_service_order (24) ----------------
-    svc = [
-        ("meal", "助餐", ["帮我订一份今天的午餐", "我想订个助餐，中午送到", "帮我约个助餐"]),
-        ("cleaning", "助洁", ["帮我预约明天上午的保洁", "我想约个助洁，明天下午两点", "帮我约个上门打扫"]),
-        ("bathing", "助浴", ["帮我约个助浴，后天上午", "我想约人上门助浴", "帮我预约周六上午的助浴"]),
-        ("haircut", "理发", ["帮我约个理发，明天上午", "我想理发，约个上门理发", "帮我预约后天下午的理发"]),
-        ("escort", "陪诊", ["帮我约个陪诊，下周一上午去医院", "我周三要去医院，帮我约个陪诊", "帮我预约陪诊"]),
-        ("rehab", "康复训练", ["帮我约个康复训练，明天下午", "我想约康复训练，周四上午", "帮我预约上门康复指导"]),
-        ("psychology", "心理咨询", ["帮我约个心理咨询", "我想约心理咨询，明天下午", "帮我预约心理咨询"]),
-        ("culture", "文化娱乐", ["帮我报名社区的文化活动", "社区有活动吗，帮我约上", "帮我约文化娱乐活动"]),
-    ]
-    for key, name, asks in svc:
-        for i, u in enumerate(asks):
-            now = dt(2026, 12, rng.randint(1, 27), rng.choice([8, 9, 10, 11, 14, 15, 16, 19]), rng.choice([0, 15, 30]))
-            args = {"service": key}
-            # 前两句带时间（若用户说了时间），第三句不带
-            if i == 0:
-                tgt = _target(now, rng.choice([0, 1, 2]), rng.choice([9, 10, 11, 14, 15]), rng.choice([0, 30]))
-                args["time"] = tgt.strftime("%Y-%m-%d %H:%M")
-            elif i == 1:
-                tgt = _target(now, 1, rng.choice([9, 10, 14, 15]), 0)
-                args["time"] = tgt.strftime("%Y-%m-%d %H:%M")
-            out.append(_json_sample("create_service_order", [("user", u), ("assistant", tool_json("create_service_order", **args))],
-                                    now, "create_service_order", noise=rng.choice(["clean", "colloquial"])))
+    # ---------------- 手机 MCP：发现工具与只读查询 ----------------
+    for u in [
+        "手机控制工具连上了吗", "你现在能操作我的手机吗", "手机上有哪些工具能用",
+        "帮我看看手机 MCP 有没有连接", "手机控制服务现在能用吗", "你能调用手机上的工具吗",
+    ]:
+        now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 14, 15, 19]), rng.choice([0, 15, 30]))
+        reply = tool_json("mcp_list_tools", server="phone")
+        out.append(_json_sample("mcp_list_tools", [("user", u), ("assistant", reply)], now,
+                                "mcp_list_tools", noise=rng.choice(["clean", "colloquial"])))
 
-    # ---------------- query_service (14) ----------------
-    qs = [
-        ("meal", ["帮我查查助餐今天还能不能约", "查一下今天中午的助餐还有没有", "助餐现在能订吗，帮我查查"]),
-        ("cleaning", ["帮我查查明天助洁还有没有空", "查一下助洁最近能约到哪天", "助洁还能约吗"]),
-        ("escort", ["帮我查查陪诊下周还有没有号", "查一下陪诊还能不能约", "陪诊最近排到几号了，帮我查查"]),
-        ("rehab", ["帮我查查康复训练还能约吗", "查一下康复训练最近有没有空", "康复训练能约到哪天"]),
-        ("bathing", ["帮我查查助浴还能约吗", "查一下助浴最近有没有空", "助浴现在能约到哪天"]),
-        ("psychology", ["帮我查查心理咨询还能约吗", "查一下心理咨询最近的号", "心理咨询还能约上吗"]),
-        ("haircut", ["帮我查查理发还能约吗", "查一下理发最近有没有空", "理发能约到哪天"]),
+    mcp_queries = [
+        ("phone_search_food", "帮我找找附近卖牛肉面的店", {"query": "牛肉面"}),
+        ("phone_search_food", "查一下附近有没有卖粥的", {"query": "粥"}),
+        ("phone_search_food", "我想吃饺子，帮我搜搜附近的店", {"query": "饺子"}),
+        ("phone_search_trip", "帮我查查明天从太原到上海的机票",
+         {"type": "flight", "from": "太原", "to": "上海", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_trip", "查一下明天太原到北京的火车票",
+         {"type": "train", "from": "太原", "to": "北京", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_trip", "帮我看看后天从太原去西安的航班",
+         {"type": "flight", "from": "太原", "to": "西安", "date_offset_days": 2, "passengers": 1}),
+        ("phone_search_ride", "帮我叫辆车去市医院", {"from": "当前位置", "to": "市医院", "when": "现在"}),
+        ("phone_search_ride", "查一下打车到火车站要多久", {"from": "当前位置", "to": "火车站", "when": "现在"}),
+        ("phone_list_orders", "看看我刚才点的外卖到哪了", {"service": "food", "status": "active"}),
+        ("phone_list_orders", "查一下我最近有没有待处理的订单", {"service": "all", "status": "active"}),
+        ("phone_search_food", "帮我搜一下附近的早餐店", {"query": "早餐"}),
+        ("phone_search_food", "查查附近哪家能做清淡的菜", {"query": "清淡菜"}),
+        ("phone_search_food", "帮我找卖面条的店", {"query": "面条"}),
+        ("phone_search_food", "看看附近有没有包子铺", {"query": "包子"}),
+        ("phone_search_food", "搜一下能送餐的粥店", {"query": "粥", "delivery": True}),
+        ("phone_search_food", "附近有卖软烂饭菜的吗", {"query": "软烂饭菜"}),
+        ("phone_search_food", "帮我找一家卖馄饨的", {"query": "馄饨"}),
+        ("phone_search_food", "查查现在还能送餐的饭店", {"query": "饭店", "delivery": True}),
+        ("phone_search_trip", "查一下明天太原飞广州的航班",
+         {"type": "flight", "from": "太原", "to": "广州", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_trip", "看看后天从太原到南京的火车",
+         {"type": "train", "from": "太原", "to": "南京", "date_offset_days": 2, "passengers": 1}),
+        ("phone_search_trip", "帮我查下明天太原到成都的机票",
+         {"type": "flight", "from": "太原", "to": "成都", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_trip", "查一下明天从太原到杭州的高铁",
+         {"type": "train", "from": "太原", "to": "杭州", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_trip", "看看后天太原到重庆的航班",
+         {"type": "flight", "from": "太原", "to": "重庆", "date_offset_days": 2, "passengers": 1}),
+        ("phone_search_trip", "查明天从太原到西安的火车票",
+         {"type": "train", "from": "太原", "to": "西安", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_ride", "帮我查一下去火车站的出租车", {"from": "当前位置", "to": "火车站", "when": "现在"}),
+        ("phone_search_ride", "看看现在打车到人民医院多少钱", {"from": "当前位置", "to": "人民医院", "when": "现在"}),
+        ("phone_search_ride", "帮我找辆车去机场", {"from": "当前位置", "to": "机场", "when": "现在"}),
+        ("phone_list_orders", "看看我最近的外卖订单", {"service": "food", "status": "recent"}),
+        ("phone_list_orders", "查一下我买过的火车票订单", {"service": "trip", "status": "recent"}),
+        ("phone_list_orders", "帮我看看打车订单", {"service": "ride", "status": "recent"}),
+        ("phone_search_food", "附近哪家粥铺现在能送", {"query": "粥铺", "delivery": True}),
+        ("phone_search_food", "帮我搜搜附近的饺子馆", {"query": "饺子馆"}),
+        ("phone_search_food", "查一下哪里有卖面条的", {"query": "面条"}),
+        ("phone_search_food", "我想喝汤，帮我找附近的汤馆", {"query": "汤馆"}),
+        ("phone_search_food", "搜一下附近卖小笼包的店", {"query": "小笼包"}),
+        ("phone_search_food", "看看附近有没有卖粥和面条的", {"query": "粥 面条"}),
+        ("phone_search_food", "帮我找家能送早餐的店", {"query": "早餐", "delivery": True}),
+        ("phone_search_food", "查查附近评价好的家常菜馆", {"query": "家常菜"}),
+        ("phone_search_trip", "查明天太原去武汉的航班",
+         {"type": "flight", "from": "太原", "to": "武汉", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_trip", "看看后天太原到郑州的火车票",
+         {"type": "train", "from": "太原", "to": "郑州", "date_offset_days": 2, "passengers": 1}),
+        ("phone_search_trip", "帮我查明天从太原飞青岛的机票",
+         {"type": "flight", "from": "太原", "to": "青岛", "date_offset_days": 1, "passengers": 1}),
+        ("phone_search_ride", "查一下现在打车去汽车站要多少钱", {"from": "当前位置", "to": "汽车站", "when": "现在"}),
+        ("phone_search_ride", "帮我搜搜去中医院的快车", {"from": "当前位置", "to": "中医院", "when": "现在"}),
+        ("phone_search_ride", "看看现在叫车去商场要等多久", {"from": "当前位置", "to": "商场", "when": "现在"}),
+        ("phone_list_orders", "查查最近有没有还没送到的外卖", {"service": "food", "status": "active"}),
+        ("phone_list_orders", "看看我有没有待出行的票", {"service": "trip", "status": "active"}),
+        ("phone_list_orders", "帮我查一下最近取消的订单", {"service": "all", "status": "cancelled"}),
     ]
-    for key, asks in qs:
-        for u in asks[:2]:
-            now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 14, 15, 19]), rng.choice([0, 30]))
-            out.append(_json_sample("query_service", [("user", u), ("assistant", tool_json("query_service", service=key))],
-                                    now, "query_service", noise=rng.choice(["clean", "colloquial"])))
+    for name, u, arguments in mcp_queries:
+        now = dt(2026, 12, rng.randint(1, 27), rng.choice([8, 9, 10, 14, 15, 19]), rng.choice([0, 15, 30]))
+        arguments = dict(arguments)
+        if "date_offset_days" in arguments:
+            offset = arguments.pop("date_offset_days")
+            arguments["date"] = (now + timedelta(days=offset)).strftime("%Y-%m-%d")
+        reply = tool_json("mcp_call", server="phone", tool=name, arguments=arguments)
+        out.append(_json_sample("mcp_call", [("user", u), ("assistant", reply)], now,
+                                "mcp_call", noise=rng.choice(["clean", "colloquial"])))
+
+    mcp_drafts = [
+        ("用美团点一份牛肉面，少辣，送到幸福小区3号楼，中午前送到，预算30元以内",
+         {"service": "food", "platform": "美团", "items": [{"name": "牛肉面", "quantity": 1, "options": ["少辣"]}],
+          "address": "幸福小区3号楼", "when": "中午前", "budget": 30}),
+        ("帮我准备一张明天从太原到上海的经济舱机票，一名乘客，预算1000元以内",
+         {"service": "trip", "type": "flight", "from": "太原", "to": "上海", "date_offset_days": 1,
+          "cabin": "经济舱", "passengers": 1, "budget": 1000}),
+        ("用美团点一份小米粥和两个包子，送到幸福小区3号楼，明天早上七点要，预算20元以内",
+         {"service": "food", "platform": "美团", "items": [{"name": "小米粥", "quantity": 1},
+                                                           {"name": "包子", "quantity": 2}],
+          "address": "幸福小区3号楼", "when": "明天早上七点", "budget": 20}),
+        ("帮我准备明天太原到北京的火车票，一张二等座，预算200元以内",
+         {"service": "trip", "type": "train", "from": "太原", "to": "北京", "date_offset_days": 1,
+          "seat": "二等座", "passengers": 1, "budget": 200}),
+        ("用饿了么点一份清淡套餐，送到幸福小区3号楼，中午前要，预算25元以内",
+         {"service": "food", "platform": "饿了么", "items": [{"name": "清淡套餐", "quantity": 1}],
+          "address": "幸福小区3号楼", "when": "中午前", "budget": 25}),
+    ]
+    for u, arguments in mcp_drafts:
+        now = dt(2026, 12, rng.randint(1, 27), rng.choice([8, 9, 10, 14, 15, 19]), rng.choice([0, 15, 30]))
+        arguments = dict(arguments)
+        if "date_offset_days" in arguments:
+            offset = arguments.pop("date_offset_days")
+            arguments["date"] = (now + timedelta(days=offset)).strftime("%Y-%m-%d")
+        reply = tool_json("mcp_call", server="phone", tool="phone_prepare_order", arguments=arguments)
+        out.append(_json_sample("mcp_call", [("user", u), ("assistant", reply)], now,
+                                "mcp_call", noise="clean"))
 
     # ---------------- escalate_alert (20) ----------------
     ea = [
@@ -283,12 +351,13 @@ def build(rng, n):
         ("set_reminder", "set_reminder", dt(2026, 12, 10, 10, 0),
          [("user", "明天要提醒我点事儿"), ("assistant", "您说，明天几点、提醒您做什么？"),
           ("user", "下午三点，量血压"), ("assistant", tool_json("set_reminder", time="2026-12-11 15:00", content="量血压"))]),
-        ("create_service_order", "create_service_order", dt(2026, 12, 10, 9, 0),
-         [("user", "我想约个理发"), ("assistant", "好的，您想约哪天、上午还是下午？"),
-          ("user", "后天上午九点吧"), ("assistant", tool_json("create_service_order", service="haircut", time="2026-12-12 09:00"))]),
-        ("create_service_order", "create_service_order", dt(2026, 12, 10, 9, 0),
-         [("user", "帮我约个保洁"), ("assistant", "好的，您想约哪天什么时间上门？"),
-          ("user", "明天下午两点"), ("assistant", tool_json("create_service_order", service="cleaning", time="2026-12-11 14:00"))]),
+        ("mcp_call", "mcp_call", dt(2026, 12, 10, 9, 0),
+         [("user", "帮我点份外卖"), ("assistant", "您想用哪个平台，点什么，送到哪里，什么时候要，预算多少？"),
+          ("user", "用美团点一份牛肉面，少辣，送到幸福小区3号楼，中午前送到，预算30元以内"),
+          ("assistant", tool_json("mcp_call", server="phone", tool="phone_prepare_order",
+                                  arguments={"service": "food", "platform": "美团",
+                                             "items": [{"name": "牛肉面", "quantity": 1, "options": ["少辣"]}],
+                                             "address": "幸福小区3号楼", "when": "中午前", "budget": 30}))]),
         ("save_memory", "save_memory", dt(2026, 12, 10, 15, 0),
          [("user", "我跟你说个事儿，你记一下"), ("assistant", "您说，我记着呢。"),
           ("user", "我不吃香菜"), ("assistant", tool_json("save_memory", category="preference", content="不吃香菜"))]),

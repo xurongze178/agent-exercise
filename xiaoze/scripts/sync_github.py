@@ -10,7 +10,7 @@ import hashlib
 import json
 import os
 import subprocess
-import urllib.request
+import time
 
 EXCLUDE_DIRS = {"__pycache__", "checkpoints", ".git"}
 EXCLUDE_EXT = {".pyc", ".pyo", ".log", ".tmp"}
@@ -19,16 +19,6 @@ EXCLUDE_NAMES = {"smoke"}
 
 def is_excluded_name(name):
     return name in EXCLUDE_NAMES or name.startswith("~$")
-
-
-def api(method, url, payload=None, raw=False):
-    data = None if payload is None else json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=data, method=method, headers={
-        "Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json", "User-Agent": "sync-script"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        body = r.read()
-        return body if raw else json.loads(body.decode("utf-8"))
 
 
 def git_blob_sha(data: bytes) -> str:
@@ -65,16 +55,23 @@ def main():
     local = os.path.abspath(args.local)
     remote_prefix = os.path.basename(os.path.normpath(local)) + "/"
     api_base = f"https://api.github.com/repos/{repo}"
-    token = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip()
 
     def api(method, url, payload=None, raw=False):
-        data = None if payload is None else json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(url, data=data, method=method, headers={
-            "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json", "User-Agent": "sync-script"})
-        with urllib.request.urlopen(req, timeout=120) as response:
-            body = response.read()
-            return body if raw else json.loads(body.decode("utf-8"))
+        cmd = ["gh", "api", "--method", method, url,
+               "--header", "Accept: application/vnd.github+json"]
+        stdin = None
+        if payload is not None:
+            cmd += ["--input", "-"]
+            stdin = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        last_error = ""
+        for attempt in range(3):
+            proc = subprocess.run(cmd, input=stdin, capture_output=True)
+            if proc.returncode == 0:
+                return proc.stdout if raw else json.loads(proc.stdout.decode("utf-8"))
+            last_error = proc.stderr.decode("utf-8", errors="replace").strip()
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+        raise RuntimeError(f"GitHub API 请求失败：{method} {url}\n{last_error}")
 
     ref = api("GET", f"{api_base}/git/refs/heads/{branch}")
     parent = ref["object"]["sha"]

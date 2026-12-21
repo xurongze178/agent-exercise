@@ -4,6 +4,7 @@
 规则来自 datagen/common.py 的 TOOL_SCHEMAS；校验不通过时，软件端不应执行该工具。
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -16,13 +17,14 @@ ENUMS = {
     "query_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "all"},
                            "period": {"last_week", "recent"}},
     "contact_family": {"contact": {"daughter", "son", "family", "caregiver"}},
-    "create_service_order": {"service": {"meal", "cleaning", "bathing", "haircut", "escort", "rehab", "psychology", "culture"}},
-    "query_service": {"service": {"meal", "cleaning", "bathing", "haircut", "escort", "rehab", "psychology", "culture"}},
     "escalate_alert": {"level": {"high", "medium"}},
     "save_memory": {"category": {"profile", "habit", "preference", "health", "family", "event"}},
     "log_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "hearing", "vision"}},
     "assess_cognition": {"scale": {"orientation", "recall", "daily_function", "full"}},
+    "mcp_list_tools": {"server": {"phone"}},
+    "mcp_call": {"server": {"phone"}},
 }
+MCP_TOOL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,63}$")
 
 
 # 小模型偶尔把枚举值写成英文/近义词（如 category=location），这里做等价归一化，避免误拦
@@ -65,4 +67,10 @@ def parse_and_validate(reply):
     for k in allowed:
         if "可选" not in allowed[k] and k not in args:
             return False, obj, f"{tool} 缺少参数 {k}"
+    if tool == "mcp_call":
+        name = args.get("tool")
+        if not isinstance(name, str) or not MCP_TOOL_NAME_RE.fullmatch(name):
+            return False, obj, "mcp_call.tool 不是合法工具名"
+        if not isinstance(args.get("arguments"), dict):
+            return False, obj, "mcp_call.arguments 不是对象"
     return True, obj, ""

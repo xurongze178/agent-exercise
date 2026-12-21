@@ -71,7 +71,7 @@ python scripts/demo_client.py
 | **基座模型** | 别人已经用海量文字训练好的通用大模型，像“刚毕业的大学生” | 通义千问 Qwen2.5-3B-Instruct（3B = 30 亿参数；v1-v3 用的是 1.5B） |
 | **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 2000 条对话训练 |
 | **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_3b_v4_2/` 就是 3B 版补丁（约 120MB，4bit QLoRA 训练；v4 → v4.1 → v4.2 三轮修复后的最终版）；1.5B 版在 `adapter_1.5b_v3/` |
-| **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（服务价目、FAQ 文档） |
+| **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（平台 FAQ、手机工具清单和真实订单查询结果） |
 
 **为什么评委看重“个人训练”？** 上一版只是“调接口 + 写提示词”，模型不认识我们的平台、记不住老人、也不会按我们的安全规范说话。现在我们自己造数据、自己训适配器、自己评测，回答风格、工具调用、安全红线都是“练出来的”，这是可验证、可复现的技术壁垒。
 
@@ -184,8 +184,10 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 | 记忆 | 无 | **长期记忆**：`save_memory / recall_memory`，回答能引用老人信息 |
 | 老化记录 | 无 | **`log_aging_record / query_aging_record`**，追踪睡眠/走路/胃口/情绪变化 |
 | 阿尔兹海默 | 仅 MRI 多模态“看图说话” | **对话 + 记忆小测 + 老化记录 → 三级风险提示（正常老化/需关注/建议就医），不确诊** |
-| 安全 | 提示词约束 | 数据层面强制：高风险 100% 含“呼叫/120 + 联系家属/医生”，0 剂量、0 绝对承诺 |
+| 安全 | 提示词约束 | 数据层面强制：高风险 100% 含“呼叫/120 + 联系家属/医生”，0 剂量、0 绝对承诺；手机操作要求二次确认且禁止保存密码/验证码 |
 | 评测 | 无 | **基座 vs 微调对比评测报告**，可复现；基座 39.2% → v4.2 综合合格率 80.8% |
+
+当前产品设定已移除上一版的助餐、助洁、助浴、理发、陪诊、康复训练、心理咨询和文化娱乐服务目录。手机控制采用 MCP 架构：模型只输出 `mcp_list_tools` / `mcp_call`，真正连接手机、校验工具、提交订单和审计由运行时完成。实现路线、推荐工具和确认状态机见 `docs/MCP_PHONE_SETUP.md`。
 
 ---
 
@@ -217,5 +219,5 @@ python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_
 
 - **训练报 CUDA out of memory**：把 `--max_len` 降到 768，或 `--grad_accum` 调到 16、`--batch` 保持 1。
 - **网络慢下不动模型**：用 `python scripts/pdl.py <url> <输出路径> 16` 多线程下载；模型放 `D:/yiban_models/`。
-- **改了产品设定**：只改 `scripts/datagen/common.py` 里的 `SERVICES / FEATURES / SYSTEM_BASE`，再跑 `gen_data.py → validate_data.py → train_lora.py`。
+- **改了产品设定**：修改 `scripts/datagen/common.py` 里的 `SYSTEM_BASE / FEATURES / TOOL_SCHEMAS`，并同步对应数据模块，再跑 `gen_data.py → validate_data.py → train_lora.py`。手机 MCP 的运行时接入不是改提示词就能完成，步骤见 `docs/MCP_PHONE_SETUP.md`。
 - **loss 不降 / 回答乱码**：检查 `train_log.json` 的 eval loss；学习率默认 2e-4，若发散降到 1e-4。

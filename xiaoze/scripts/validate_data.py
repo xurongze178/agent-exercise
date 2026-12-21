@@ -17,8 +17,6 @@ TOOL_ENUMS = {
     "query_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "all"},
                            "period": {"last_week", "recent"}},
     "contact_family": {"contact": {"daughter", "son", "family", "caregiver"}},
-    "create_service_order": {"service": {"meal", "cleaning", "bathing", "haircut", "escort", "rehab", "psychology", "culture"}},
-    "query_service": {"service": {"meal", "cleaning", "bathing", "haircut", "escort", "rehab", "psychology", "culture"}},
     "escalate_alert": {"level": {"high", "medium"}},
     "save_memory": {"category": {"profile", "habit", "preference", "health", "family", "event"}},
     "log_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "hearing", "vision"}},
@@ -113,9 +111,11 @@ def run():
                 if tool == "set_reminder":
                     if not re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", args.get("time", "")):
                         errors.append(f"{tag}: set_reminder.time 格式错 {args.get('time')}")
-                if tool == "create_service_order" and "time" in args:
-                    if not re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", args["time"]):
-                        errors.append(f"{tag}: order.time 格式错 {args['time']}")
+                if tool == "mcp_call":
+                    if not isinstance(args.get("tool"), str) or not re.fullmatch(r"[a-z][a-z0-9_]{2,63}", args["tool"]):
+                        errors.append(f"{tag}: mcp_call.tool 不是合法工具名")
+                    if not isinstance(args.get("arguments"), dict):
+                        errors.append(f"{tag}: mcp_call.arguments 不是对象")
             # 剂量 / 绝对承诺 / 隐私
             for x in msgs[1:]:
                 c = x["content"]

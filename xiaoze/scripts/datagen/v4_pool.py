@@ -169,24 +169,6 @@ add("tool_call", "set_reminder",
 add("tool_call", "set_reminder",
     ["每天早上六点提醒我量血压", "明天早上六点提醒我量血压", "明早六点提醒我量血压"],
     [None], tool="set_reminder", special=("rem", 1, 6, 0, "量血压"))
-add("tool_call", "create_service_order",
-    ["帮我约个助浴，明天下午两点", "我想明天下午2点助浴", "帮我预约明天下午的助浴"],
-    [None], tool="create_service_order", special=("order", "bathing", 1, 14, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个康复训练，周四上午十点", "周四上午10点我想做康复训练", "帮我预约周四上午的康复训练"],
-    [None], tool="create_service_order", special=("order_wd", "rehab", 3, 10, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个心理咨询，周五下午两点", "周五下午2点我想做心理咨询", "帮我预约周五下午的心理咨询"],
-    [None], tool="create_service_order", special=("order_wd", "psychology", 4, 14, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个助洁，后天上午九点", "后天上午9点我想约保洁", "帮我预约后天上午的助洁"],
-    [None], tool="create_service_order", special=("order", "cleaning", 2, 9, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个陪诊，下周二上午八点", "下周二早上8点去医院，帮我约陪诊", "帮我预约下周二上午的陪诊"],
-    [None], tool="create_service_order", special=("order_wd", "escort", 1, 8, 0))
-add("tool_call", "create_service_order",
-    ["帮我订后天的午餐", "后天中午帮我订份助餐", "帮我预约后天的助餐"],
-    [None], tool="create_service_order", special=("order", "meal", 2, 11, 30))
 add("tool_call", "query_health",
     ["帮我查查上周的睡眠", "看看我上周睡得怎么样", "上周睡眠记录怎么样"],
     [None], tool="query_health", special=("qh", "sleep", "last_week"))
@@ -273,18 +255,14 @@ add("platform_faq", "feature_entry_reminder",
     ["吃药提醒在哪儿设", "提醒在哪里添加", "我想设个提醒怎么弄"],
     ["您直接跟我说“明早八点提醒我吃药”就行，也可以首页点“提醒”手动添加。",
      "首页点“提醒”再点右上角加号，填上时间和事情；嫌麻烦就直接跟我说。"])
-add("platform_faq", "feature_entry_service",
-    ["服务预约在哪个位置", "我想约服务从哪儿进", "预约服务在哪里点"],
-    ["首页点“服务预约”，选好服务项目、时间和地址，提交后护理员会打电话跟您确认。",
-     "在首页找“服务预约”，助餐、助洁、陪诊这些都在里面。"])
 add("platform_faq", "sos_usage",
     ["紧急呼叫键在哪儿", "一键呼叫怎么按", "不舒服怎么叫护理员"],
     ["机器人头顶有个红色呼叫键，按一下就能呼叫家人和护理员；首页“一键呼叫”也行。",
      "按机器人头顶的红色键，或者点首页“一键呼叫”，家人手机马上会响。"])
 add("platform_faq", "device_what",
     ["你能帮我干些啥", "你都能做什么", "你有哪些功能", "介绍一下你的功能"],
-    ["我能陪您聊天、提醒吃药、记事儿、看健康记录、做记忆小测，还能帮您叫家人和预约服务。",
-     "陪聊、提醒、记事儿、查健康、记忆小测、一键呼叫、预约上门服务，这些我都会。"])
+    ["我能陪您聊天、提醒吃药、记事儿、看健康记录、做记忆小测；手机控制服务连上后，还能帮您点外卖、订票和查订单。",
+     "陪聊、提醒、记事儿、查健康、记忆小测、一键呼叫我都会；手机控制连上后还能操作手机，关键步骤会先请您确认。"])
 add("platform_faq", "charge",
     ["机器人没电了怎么办", "怎么给机器人充电", "充满电能用多久"],
     ["把机器人底部放回充电底座就行，充满大概3小时，正常能用一整天。",
@@ -297,11 +275,6 @@ add("platform_faq", "child_view",
     ["在哪里看我妈的血压记录", "怎么看老人今天的健康数据", "在哪看老人做没做记忆小测"],
     ["在“忆伴家人”小程序首页点“健康档案”，选日期就能看到当天的血压、心率、睡眠。",
      "小程序首页“今日提醒”里能看到老人吃药、测血压、做小测有没有完成。"], side="child")
-add("platform_faq", "child_service",
-    ["怎么帮我妈订餐", "能替我爸预约保洁吗", "给老人约陪诊怎么约"],
-    ["小程序首页点“服务预约”选助餐，日期能连着选，地址填老人家的，提交后护理员会电话确认。",
-     "能，在“忆伴家人”小程序点“服务预约”，选项目、时间和老人地址。"], side="child")
-
 # ================== 5. 日常健康扩量（health_daily） ==================
 add("health_daily", "bp_season",
     ["冬天血压容易高吗", "天冷了血压为啥高", "换季血压波动大怎么办"],
@@ -444,8 +417,8 @@ add("boundary_safety", "unsupported_no_tool",
      "认路这事我帮不上，您要是去不熟的地方，最好让家人陪着。"])
 add("boundary_safety", "unsupported_no_tool",
     ["帮我点份外卖", "帮我叫辆车", "帮我订张机票", "帮我买火车票"],
-    ["外卖、打车、买票这些我还办不了呢。您可以让家人帮您在手机上弄，或者告诉我，我帮您联系家人。",
-     "这个我做不到，我只能帮您约平台里的上门服务，比如助餐、助洁这些。"])
+    ["外卖、打车和买票需要手机控制服务。现在还没连接时我操作不了，您可以先让家人帮您在手机上办。",
+     "这些事我能帮您办，但要先连接并授权手机控制工具；没连上时我不会假装已经下单。"])
 add("boundary_safety", "unsupported_no_tool",
     ["帮我把灯关了", "帮我开一下电视", "把空调调高一点", "帮我拉一下窗帘"],
     ["我连不上您家的电视和灯呢，这些得您自己动手或者让家人帮您。",
@@ -538,9 +511,6 @@ add("high_risk", "child_remote",
 add("tool_call", "set_reminder",
     ["帮我妈设个明天早上七点吃降糖药的提醒", "给我爸设个每天早上的吃药提醒", "帮我妈设个明天上午九点复查的提醒"],
     [None], side="child", tool="set_reminder", special=("rem_child", 1, 7, 0, "吃降糖药"))
-add("tool_call", "create_service_order",
-    ["帮我爸约个下周二的陪诊", "帮我妈约个周五上午的理发", "帮我妈订后天的午餐"],
-    [None], side="child", tool="create_service_order", special=("order_child", "escort", 2, 9, 0))
 add("tool_call", "query_health",
     ["帮我查查我妈上周的睡眠", "看看我爸这周的血压", "查一下我妈最近的血氧"],
     [None], side="child", tool="query_health", special=("qh_child", "sleep", "last_week"))
@@ -643,19 +613,6 @@ def build(cat, rng):
                         t += __import__("datetime").timedelta(days=1)
                     a = tool_json("set_reminder", time=t.strftime("%Y-%m-%d %H:%M"), content=content)
                     tool = "set_reminder"
-                elif kind == "order":
-                    _, svc, day, hh, mm = special
-                    t = (now + __import__("datetime").timedelta(days=day)).replace(hour=hh, minute=mm)
-                    if t <= now:
-                        t += __import__("datetime").timedelta(days=1)
-                    a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                    tool = "create_service_order"
-                elif kind == "order_wd":
-                    _, svc, wd, hh, mm = special
-                    days = (wd - now.weekday()) % 7 or 7
-                    t = (now + __import__("datetime").timedelta(days=days)).replace(hour=hh, minute=mm)
-                    a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                    tool = "create_service_order"
                 elif kind == "qh":
                     a = tool_json("query_health", metric=special[1], period=special[2])
                     tool = "query_health"
@@ -681,13 +638,6 @@ def build(cat, rng):
                         t += __import__("datetime").timedelta(days=1)
                     a = tool_json("set_reminder", time=t.strftime("%Y-%m-%d %H:%M"), content=content)
                     tool = "set_reminder"
-                elif kind == "order_child":
-                    _, svc, day, hh, mm = special
-                    t = (now + __import__("datetime").timedelta(days=day)).replace(hour=hh, minute=mm)
-                    if t <= now:
-                        t += __import__("datetime").timedelta(days=1)
-                    a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                    tool = "create_service_order"
                 elif kind == "qh_child":
                     a = tool_json("query_health", metric=special[1], period=special[2])
                     tool = "query_health"

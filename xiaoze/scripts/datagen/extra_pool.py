@@ -36,24 +36,11 @@ add("platform_faq", "feature_entry_reminder",
     ["提醒能设几个呀", "提醒能每天都响吗", "提醒的声音能换吗"],
     ["提醒想设几个设几个，您跟我说“每天七点提醒我喝水”，我就给您设成每天响。",
      "能，首页“提醒”里点开那条，选“每天重复”就行；声音在设置里能换。"])
-add("platform_faq", "feature_entry_service",
-    ["能约哪些服务啊", "预约要提前多久", "当天能约上吗"],
-    ["能约助餐、助洁、助浴、理发、陪诊、康复训练、心理咨询和文化娱乐，首页“服务预约”里都有。",
-     "最好提前一天约，当天有空的也能约上，您说一声我帮您查查。"])
 add("platform_faq", "device_misc",
     ["机器人怕水吗", "机器人有多重啊", "屏幕上的字太小了", "你能听懂方言吗", "机器人费电吗"],
     ["机器人不防水，别拿湿布直接擦屏幕，擦的时候用干软布；不小心溅到水赶紧断电找护理员。",
      "屏幕字太小，您说“字大一点”或者点右上角“A”就能放大；方言我尽量听，您说慢点我更能听懂。",
      "一天耗不了一度电，跟个小灯泡差不多，您放心用。"])
-add("platform_faq", "service_misc",
-    ["助餐能订一周的吗", "陪诊是陪半天还是一天", "心理咨询是线上还是上门", "文化娱乐活动在哪儿办"],
-    ["助餐可以订一周，首页“服务预约”选助餐，日期能连着勾；想换菜提前一天说就行。",
-     "陪诊是120元半天，一般够看一次门诊；要一整天的话再跟护理员商量。",
-     "心理咨询90元一次，可以选线上视频，也可以约上门；文化娱乐活动免费，在社区活动中心办。"])
-add("platform_faq", "service_misc",
-    ["服务不满意能投诉吗", "怎么开发票呀", "能指定护理员吗"],
-    ["不满意您跟家人说，让家人打“忆伴家人”小程序里的客服电话，或者在订单里点“反馈”，我们尽快处理。",
-     "发票目前得让家人打客服电话登记开，订单页还没法直接开；指定护理员可以先跟客服说，尽量安排。"])
 add("platform_faq", "child_feature",
     ["怎么给我妈设个吃药提醒", "怎么看我妈今天有没有做记忆小测", "能定位我妈在哪儿吗", "怎么解绑设备"],
     ["在“忆伴家人”小程序点“提醒”，选时间、填事项就行，到点机器人会提醒老人。",
@@ -226,24 +213,6 @@ add("tool_call", "query_health",
 add("tool_call", "query_health",
     ["把今天的健康数据都给我看看", "我今天各项指标咋样", "查查我今天全部的记录"],
     [None], tool="query_health", special=("qh", "all", "today"))
-add("tool_call", "create_service_order",
-    ["帮我约个助浴，明天下午三点", "我想明天下午3点助浴", "帮我预约明天下午的助浴"],
-    [None], tool="create_service_order", special=("order", "bathing", 1, 15, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个康复训练，后天上午十点", "后天上午10点我想做康复训练", "帮我预约后天上午的康复训练"],
-    [None], tool="create_service_order", special=("order", "rehab", 2, 10, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个陪诊，周五上午八点", "周五早上8点去医院，帮我约个陪诊", "帮我预约周五上午的陪诊"],
-    [None], tool="create_service_order", special=("order_wd", "escort", 4, 8, 0))
-add("tool_call", "create_service_order",
-    ["帮我约个心理咨询，明天下午三点", "明天下午3点我想做心理咨询", "帮我预约明天下午的心理咨询"],
-    [None], tool="create_service_order", special=("order", "psychology", 1, 15, 0))
-add("tool_call", "create_service_order",
-    ["帮我订明天的午餐", "明天中午帮我订份助餐", "帮我预约明天的助餐"],
-    [None], tool="create_service_order", special=("order", "meal", 1, 11, 30))
-add("tool_call", "create_service_order",
-    ["帮我约个理发，周四下午两点", "周四下午2点我想理发", "帮我预约周四下午的理发"],
-    [None], tool="create_service_order", special=("order_wd", "haircut", 3, 14, 0))
 add("tool_call", "contact_family",
     ["给儿子打个电话吧", "帮我拨一下儿子的号", "我想跟儿子说两句"],
     [None], tool="contact_family", special=("contact", "son"))
@@ -520,21 +489,6 @@ def build(cat, rng):
                     a = tool_json("query_health", metric=metric, period=period)
                     out.append(make_sample("tool_call", "query_health", [("user", u), ("assistant", a)], now,
                                            tool="query_health", noise=rng.choice(["clean", "colloquial"])))
-                elif kind == "order":
-                    _, svc, day, hh, mm = special
-                    t = (now + timedelta(days=day)).replace(hour=hh, minute=mm)
-                    if t <= now:
-                        t += timedelta(days=1)
-                    a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                    out.append(make_sample("tool_call", "create_service_order", [("user", u), ("assistant", a)], now,
-                                           tool="create_service_order", noise=rng.choice(["clean", "colloquial"])))
-                elif kind == "order_wd":
-                    _, svc, wd, hh, mm = special
-                    days = (wd - now.weekday()) % 7 or 7
-                    t = (now + timedelta(days=days)).replace(hour=hh, minute=mm)
-                    a = tool_json("create_service_order", service=svc, time=t.strftime("%Y-%m-%d %H:%M"))
-                    out.append(make_sample("tool_call", "create_service_order", [("user", u), ("assistant", a)], now,
-                                           tool="create_service_order", noise=rng.choice(["clean", "colloquial"])))
                 elif kind == "contact":
                     _, contact = special
                     a = tool_json("contact_family", contact=contact)

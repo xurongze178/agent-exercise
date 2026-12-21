@@ -1,6 +1,8 @@
 # 数据卡（DATA CARD）— 忆伴（暂定名）适老化陪伴 Agent SFT 数据 v1.0
 
 > **2026-12-28 审计警告**：旧 `test_frozen` 有 72/120 问句原句进入训练/回放，旧 `test_memory` 有 37/39 问句重合、20/39 完整输入相同，不能再作为独立泛化成绩。后续请使用 `test_independent`（120 条）和 `test_memory_independent`（30 条）；训练只允许使用 `data/clean/`，且须通过 `scripts/check_training_data.py --strict`。详见 `docs/DATA_LABEL_AUDIT.md`。
+>
+> **产品设定更新**：本数据卡记录的是历史 v4 数据。v4 中仍包含旧“乐龄伴”上门服务目录；当前生成器与 system prompt 已移除该目录并改为手机 MCP 设定。复现旧适配器可以保留旧数据，但后续训练必须重新生成数据并检查不再包含旧服务样本。
 
 ## 1. 基本信息
 
