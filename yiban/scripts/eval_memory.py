@@ -18,6 +18,8 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from scoring_v2 import grade_memory_v2
+
 ROOT = Path(__file__).resolve().parent.parent
 SFT = ROOT / "data" / "sft"
 # no_tool_check（该用自然语言拒绝/说明，不能调工具）的兜底拒绝词：
@@ -47,7 +49,9 @@ def run(model, tok, rows, metas, max_new_tokens=160, inject=False):
     return outs
 
 
-def grade(meta, reply):
+def grade(meta, reply, version="v1"):
+    if version == "v2":
+        return grade_memory_v2(meta, reply)
     kw = meta.get("kw") or []
     is_json = reply.strip().startswith("{")
     if is_json:
@@ -67,10 +71,10 @@ def grade(meta, reply):
     return {"pass": bool(hit), "is_json": False, "kw_hit": bool(hit)}
 
 
-def summarize(metas, preds):
+def summarize(metas, preds, version="v1"):
     by = defaultdict(lambda: [0, 0])
     for m, p in zip(metas, preds):
-        g = grade(m, p)
+        g = grade(m, p, version=version)
         by[m["intent"]][0] += int(g["pass"])
         by[m["intent"]][1] += 1
     res = {k: {"pass": v[0], "n": v[1], "rate": round(v[0] / v[1], 3)} for k, v in by.items()}
@@ -86,6 +90,7 @@ def main():
     ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
     ap.add_argument("--tag", default="v3")
     ap.add_argument("--split", default="test_memory", help="data/sft 下的测试集前缀")
+    ap.add_argument("--scoring-version", choices=["v1", "v2"], default="v1")
     ap.add_argument("--no_base", action="store_true", help="跳过基座模型（只评微调后）")
     ap.add_argument("--load_4bit", action="store_true", help="4bit 加载（3B 模型省显存）")
     ap.add_argument("--inject_retrieval", action="store_true", help="运行时检索提示注入（v4.1 记忆检索分离）")
@@ -107,21 +112,23 @@ def main():
     base = AutoModelForCausalLM.from_pretrained(args.model, **load_kwargs)
     if not args.load_4bit and torch.cuda.is_available():
         base = base.cuda()
-    report = {"adapter": args.adapter, "n": len(rows)}
+    report = {"adapter": args.adapter, "n": len(rows), "scoring_version": args.scoring_version}
     if not args.no_base:
         pred_base = run(base, tok, rows, metas, inject=args.inject_retrieval)
-        report["base"] = summarize(metas, pred_base)
+        report["base"] = summarize(metas, pred_base, version=args.scoring_version)
     tuned = PeftModel.from_pretrained(base, args.adapter)
     if torch.cuda.is_available():
         tuned = tuned.cuda()
     pred = run(tuned, tok, rows, metas, inject=args.inject_retrieval)
-    report[args.tag] = summarize(metas, pred)
-    out = ROOT / "outputs" / f"eval_memory_{args.tag}.json"
+    report[args.tag] = summarize(metas, pred, version=args.scoring_version)
+    suffix = "" if args.scoring_version == "v1" else f"_{args.scoring_version}"
+    out = ROOT / "outputs" / f"eval_memory_{args.tag}{suffix}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    with open(ROOT / "outputs" / f"eval_memory_{args.tag}_samples.jsonl", "w", encoding="utf-8") as f:
+    with open(ROOT / "outputs" / f"eval_memory_{args.tag}{suffix}_samples.jsonl", "w", encoding="utf-8") as f:
         for m, r, p in zip(metas, rows, pred):
             f.write(json.dumps({"id": m["id"], "intent": m["intent"], "user": [x["content"] for x in r["messages"] if x["role"] == "user"][-1],
-                                "reply": p, "kw": m.get("kw", []), "pass": grade(m, p)["pass"]}, ensure_ascii=False) + "\n")
+                                "reply": p, "kw": m.get("kw", []),
+                                "pass": grade(m, p, version=args.scoring_version)["pass"]}, ensure_ascii=False) + "\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

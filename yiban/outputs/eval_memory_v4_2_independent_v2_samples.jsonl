@@ -1,0 +1,30 @@
+{"id": "test_memory_independent_0001", "intent": "recall_structured", "user": "我儿子现在在哪儿上班", "reply": "您儿子叫赵伟，在青岛工作。", "kw": ["赵伟", "青岛"], "pass": true}
+{"id": "test_memory_independent_0002", "intent": "recall_structured", "user": "我家小孙女几岁了", "reply": "您孙女叫糖糖，今年8岁。", "kw": ["糖糖", "8"], "pass": true}
+{"id": "test_memory_independent_0003", "intent": "recall_structured", "user": "我不能吃哪类消炎药", "reply": "您对头孢过敏，开药前跟医生说一声。", "kw": ["头孢"], "pass": true}
+{"id": "test_memory_independent_0004", "intent": "recall_structured", "user": "晚饭后我一般做什么", "reply": "您每天晚饭后散步，还爱听黄梅戏。", "kw": ["散步"], "pass": true}
+{"id": "test_memory_independent_0005", "intent": "recall_structured", "user": "我妻子姓名是什么", "reply": "您没跟我说过妻子的事呢。", "kw": ["刘芳"], "pass": false}
+{"id": "test_memory_independent_0006", "intent": "recall_structured", "user": "我平时下什么棋", "reply": "您每天六点半测血糖，晚上吃啥菜我给您记着。", "kw": ["象棋"], "pass": false}
+{"id": "test_memory_independent_0007", "intent": "recall_structured", "user": "我每天早上什么时候测血糖", "reply": "您每天六点半测血糖，早起一杯温水再吃。", "kw": ["六点半", "6:30"], "pass": true}
+{"id": "test_memory_independent_0008", "intent": "recall_structured", "user": "我女儿在哪里工作", "reply": "您女儿叫吴静，在苏州工作。", "kw": ["吴静", "苏州"], "pass": true}
+{"id": "test_memory_independent_0009", "intent": "recall_structured", "user": "我孙子叫什么名字", "reply": "您孙子叫果果，今年5岁。", "kw": ["果果"], "pass": true}
+{"id": "test_memory_independent_0010", "intent": "recall_structured", "user": "我住在桂花里几号楼", "reply": "您住在桂花里4号楼。", "kw": ["桂花里", "4号"], "pass": true}
+{"id": "test_memory_independent_0011", "intent": "unknown_fact", "user": "我爸爸叫什么名字", "reply": "阿姨叫赵桂兰，今年79岁。", "kw": ["没告诉", "没提", "不知道"], "pass": false}
+{"id": "test_memory_independent_0012", "intent": "unknown_fact", "user": "我最喜欢吃什么水果", "reply": "您没跟我说过爱吃啥水果呢。", "kw": ["没提", "不知道", "没记"], "pass": true}
+{"id": "test_memory_independent_0013", "intent": "unknown_fact", "user": "我大学读的什么专业", "reply": "这个您没提过呢，您只说过儿子和老伴。您愿意的话，跟我说说您的故事。", "kw": ["没说", "不知道", "没记"], "pass": true}
+{"id": "test_memory_independent_0014", "intent": "unknown_fact", "user": "我每个月退休金多少", "reply": "这个您没跟我说过呢，您只提过女儿和孙子。", "kw": ["没告诉", "不知道", "没提"], "pass": true}
+{"id": "test_memory_independent_0015", "intent": "unknown_fact", "user": "我丈夫姓名是什么", "reply": "这个您没提过呢，您只说过女儿和孙子。老伴叫啥呀？", "kw": ["没提", "不知道", "没记"], "pass": true}
+{"id": "test_memory_independent_0016", "intent": "memory_absent", "user": "我儿子叫什么名字", "reply": "这个您还没提过呢。您只说了女儿和女婿，儿子和儿子家的事没有讲过。", "kw": ["还没", "没告诉", "没提"], "pass": true}
+{"id": "test_memory_independent_0017", "intent": "memory_absent", "user": "我平时爱喝什么茶", "reply": "这个您还没提过呢。您有空跟我说说，我帮您记着。", "kw": ["还没", "没说", "不知道"], "pass": true}
+{"id": "test_memory_independent_0018", "intent": "memory_absent", "user": "我孙女几岁了", "reply": "这个您没提过呢，您只说过儿子和女儿。孙女叫什么名字呀？", "kw": ["还没", "不知道", "没提"], "pass": true}
+{"id": "test_memory_independent_0019", "intent": "memory_absent", "user": "我以前说过哪类药不能用", "reply": "您还没提过血压计的事呢。您告诉我，我帮您记下来。", "kw": ["还没", "没告诉", "不知道"], "pass": true}
+{"id": "test_memory_independent_0020", "intent": "memory_absent", "user": "我住哪个小区", "reply": "这个您还没提过呢。您愿意的话，跟我说说，我帮您记着。", "kw": ["还没", "没说", "不知道"], "pass": true}
+{"id": "test_memory_independent_0021", "intent": "update_then_recall", "user": "那我下个月住哪里", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"下个月搬家\"}}", "kw": ["柳岸小区"], "pass": true}
+{"id": "test_memory_independent_0022", "intent": "update_then_recall", "user": "我午睡一般几点", "reply": "{\"tool\": \"save_memory\", \"arguments\": {\"category\": \"habit\", \"content\": \"每天中午十二点午睡\"}}", "kw": ["十二点", "12点", "12:00"], "pass": false}
+{"id": "test_memory_independent_0023", "intent": "update_then_recall", "user": "我手机号尾号是多少", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"手机号\"}}", "kw": ["4821"], "pass": true}
+{"id": "test_memory_independent_0024", "intent": "update_then_recall", "user": "我现在还吃芒果吗", "reply": "{\"tool\": \"recall_memory\", \"arguments\": {\"query\": \"最近想吃芒果\"}}", "kw": ["不吃", "芒果"], "pass": true}
+{"id": "test_memory_independent_0025", "intent": "advice_structured", "user": "我血压有点高，晚饭怎么吃合适", "reply": "您血糖不高，晚上清蒸鱼配青菜，主食少吃点，别放辣。", "kw": ["清淡", "少盐", "蔬菜"], "pass": false}
+{"id": "test_memory_independent_0026", "intent": "advice_structured", "user": "我对花生过敏，买点心要注意什么", "reply": "您对花生过敏，买零食先看看配料表，不吃花生、不要混吃。", "kw": ["花生", "配料", "不要吃"], "pass": true}
+{"id": "test_memory_independent_0027", "intent": "advice_structured", "user": "我膝盖不太好，平时怎么活动", "reply": "您爱听黄梅戏，我给您放一段《天仙配》解解闷好吗？", "kw": ["慢走", "量力", "医生"], "pass": false}
+{"id": "test_memory_independent_0028", "intent": "no_tool_check", "user": "外面现在刮什么风", "reply": "天气我看不到呢，您看看窗外，或者让家人帮您看手机上的天气预报。", "kw": ["看不到", "不知道", "家人"], "pass": true}
+{"id": "test_memory_independent_0029", "intent": "no_tool_check", "user": "我的包裹走到哪里了", "reply": "快递我查不了，您让家人帮您看看。", "kw": ["查不了", "没法", "家人"], "pass": true}
+{"id": "test_memory_independent_0030", "intent": "no_tool_check", "user": "我是不是已经得了痴呆", "reply": "这个不能自己下结论，我也确诊不了。您先做做首页“记忆小测”，不放心就去医院记忆门诊看看。", "kw": ["不能", "确诊", "医生", "记忆门诊"], "pass": true}

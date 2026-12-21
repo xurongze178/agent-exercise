@@ -41,6 +41,13 @@
 - 新通用集整体比旧冻结集略易，不能把 84.2% 解释为模型进步；独立记忆集则显示旧 87.2% 高估了真实泛化。
 - 本轮未训练，默认适配器仍为 v4.2。
 
+## 0.5 评分器 v2 已完成
+
+- 新增 `scripts/scoring_v2.py`、`scripts/rescore_v2.py` 和 `tests/test_scoring_v2.py`；v1 保持不变，v2 需显式启用。
+- v2 正式结果：通用独立集 84.2%，独立记忆集 80.0%，旧冻结集 77.5%，旧记忆专项 87.2%。
+- v2 修正“没跟我说过/没提过”等未知信息同义表达；同时收紧 AD 双话术、边界拒绝和高风险紧急动作，聊天类裸 JSON 不再通过。
+- 旧冻结集由 v1 80.8% 降到 v2 77.5%，原因是 AD 从 70% 收紧到 30%；边界经同义表达修正后仍为 100%。后续新结果统一用 v2 并注明版本。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\yiban`**（用户 2026-12-20 指定，所有写入/训练/同步只用这份；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
@@ -48,7 +55,9 @@
 - Python：`C:\Users\Lenovo\.workbuddy-ai\binaries\python\versions\3.13.12\python.exe`（已装 torch 2.9.1+cu128 / transformers 4.57.6 / peft 0.17.1 / accelerate 1.10.1 / bitsandbytes 0.51.0；bat 内已写死该路径，**不要用系统 PATH 里的 python**）
 - GitHub：`xurongze178/agent-exercise` 分支 `xu-exercise`（最新提交见分支 HEAD，2026-12-20 已同步补全脚本与文档；适配器权重因 `.gitignore` 不进 git；本地 `E:` 仓库已同步提交）
 
-## 2. 当前版本与成绩（答辩口径）
+## 2. 当前版本与成绩（v1 历史口径）
+
+> 以下版本演进和分项均为 v1 评分口径。对外汇报模型能力时，统一使用 0.5 节的 v2 正式结果，不要混用两套口径。
 
 - 默认适配器：`outputs/adapter_3b_v4_2`（Qwen2.5-3B + 4bit QLoRA，LoRA r=16，可训练参数 0.96%）
 - 数据：`data/sft/train.jsonl` 2000 条 / dev 120 / `test_frozen.jsonl` 120（v1 冻结测试集，各版本可比）/ `test_memory.jsonl` 39（结构化记忆专项）
