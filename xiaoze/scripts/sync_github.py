@@ -17,6 +17,10 @@ EXCLUDE_EXT = {".pyc", ".pyo", ".log", ".tmp"}
 EXCLUDE_NAMES = {"smoke"}
 
 
+def is_excluded_name(name):
+    return name in EXCLUDE_NAMES or name.startswith("~$")
+
+
 def api(method, url, payload=None, raw=False):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, method=method, headers={
@@ -34,8 +38,10 @@ def git_blob_sha(data: bytes) -> str:
 def collect(local, remote_prefix):
     files = {}
     for root, dirs, names in os.walk(local):
-        dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS and d not in EXCLUDE_NAMES]
+        dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS and not is_excluded_name(d)]
         for n in names:
+            if is_excluded_name(n):
+                continue
             p = os.path.join(root, n)
             ext = os.path.splitext(n)[1].lower()
             if ext in EXCLUDE_EXT or ext in {".safetensors"}:

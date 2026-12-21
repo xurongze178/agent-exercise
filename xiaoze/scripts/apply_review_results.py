@@ -49,7 +49,23 @@ def main():
         if review_id not in queue:
             stats["unknown_id"] += 1
             continue
-        score = int(float(result.get("score") or 0))
+        raw_score = str(result.get("score") or "").strip()
+        if not raw_score:
+            stats["skipped_blank_score"] += 1
+            continue
+        try:
+            score = int(float(raw_score))
+        except ValueError:
+            stats["invalid_score"] += 1
+            issues.append({
+                "review_id": review_id,
+                "score": raw_score,
+                "action": str(result.get("action") or "").strip().lower(),
+                "issue": "invalid_score",
+                "note": str(result.get("note") or "").strip(),
+                "targets": queue[review_id]["targets"],
+            })
+            continue
         action = str(result.get("action") or "").strip().lower()
         reviewer = str(result.get("reviewer") or args.reviewer).strip()
         note = str(result.get("note") or "").strip()
@@ -103,6 +119,7 @@ def main():
         json.dumps(dict(stats), ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "review_blocked.jsonl").write_text(
         "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in issues), encoding="utf-8")
+    out_dir.mkdir(parents=True, exist_ok=True)
     print(json.dumps(dict(stats), ensure_ascii=False, indent=2))
 
 
