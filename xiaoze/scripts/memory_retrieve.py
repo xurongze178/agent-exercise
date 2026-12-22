@@ -18,6 +18,8 @@ KEY_HINTS = [
     (["孙女"], ["孙女"]),
     (["孙子"], ["孙子", "小孙子"]),
     (["老伴", "老头儿", "老伴儿"], ["老伴"]),
+    (["妈妈", "母亲"], ["妈妈", "母亲"]),
+    (["爸爸", "父亲"], ["爸爸", "父亲"]),
     (["过敏"], ["过敏史"]),
     (["吃药", "用药", "啥药", "什么药", "药来着", "几点吃"], ["用药", "过敏史"]),
     (["血压", "血糖", "糖尿病", "高血压", "老毛病", "慢病", "毛病"], ["慢病"]),
@@ -33,6 +35,30 @@ KEY_HINTS = [
     (["多大", "年龄", "岁"], ["年龄"]),
     (["我叫", "我是谁", "我是", "姓名", "名字", "叫什么"], ["姓名", "备注"]),
 ]
+
+CLAIM_TERMS = {
+    "妈妈": ["妈妈", "母亲"], "母亲": ["妈妈", "母亲"],
+    "爸爸": ["爸爸", "父亲"], "父亲": ["爸爸", "父亲"],
+    "老伴": ["老伴"], "儿子": ["儿子"], "女儿": ["女儿", "闺女"],
+    "孙子": ["孙子", "小孙子"], "孙女": ["孙女"],
+    "姓名": ["姓名", "名字"], "年龄": ["年龄"], "住址": ["住址"],
+    "过敏史": ["过敏"], "用药": ["用药", "吃药"], "慢病": ["慢病", "高血压", "糖尿病"],
+    "饮食": ["饮食", "爱吃", "不吃"], "爱好": ["爱好", "喜欢"],
+}
+
+
+def unsupported_claim_terms(reply, memory_text):
+    """找出回答里声称“说过/提过/记得”但当前记忆没有依据的名词。"""
+    facts = parse_memory(memory_text)
+    fact_text = "；".join(f"{key}={value}" for key, value in facts.items())
+    unsupported = []
+    for key, aliases in CLAIM_TERMS.items():
+        if key not in facts and any(term in fact_text for term in aliases):
+            continue
+        if any(term in reply for term in aliases):
+            if key not in facts or not any(term in fact_text for term in aliases):
+                unsupported.append(key)
+    return unsupported
 
 
 def retrieve(memory_text, query):

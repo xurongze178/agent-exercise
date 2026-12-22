@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from datagen.memfmt import format_memory, parse_memory
 
 # 从 content 里识别“写到哪个键”
-KNOWN_KEYS = ["姓名", "年龄", "老伴", "儿子", "女儿", "小孙子", "孙子", "孙女", "饮食", "爱好", "起床",
+KNOWN_KEYS = ["姓名", "年龄", "老伴", "妈妈", "母亲", "爸爸", "父亲", "儿子", "女儿", "小孙子", "孙子", "孙女", "饮食", "爱好", "起床",
               "用药", "过敏史", "慢病", "住址", "安排", "习惯", "听力", "睡眠", "近况", "职业"]
 CATEGORY_DEFAULT_KEY = {"preference": "饮食", "habit": "习惯", "health": "慢病",
                         "event": "安排", "profile": "备注", "family": "家人"}

@@ -2,7 +2,7 @@
 """本地工具兜底执行：在完整设备工具链接入前提供安全、可预测的结果。"""
 import json
 
-from memory_retrieve import retrieve
+from memory_retrieve import retrieve, unsupported_claim_terms
 from memory_store import apply_save
 
 
@@ -37,6 +37,18 @@ def _direct_memory_answer(memory, query_hint):
     key, value = next(iter(hit.items()))
     label = "名字" if key in {"姓名", "备注"} else key
     return f"您叫{value}。", {"found": True, "facts": hit, "key": key}
+
+
+def _sanitize_memory_claim(reply, memory, query_hint):
+    """拦截模型凭空说“您只说过/提过某某”。"""
+    q = query_hint or ""
+    claim_phrases = ("只说过", "只提过", "您说过", "您提过", "你提过", "您跟我说过", "您告诉过我", "没提过", "没告诉过")
+    if not any(word in reply for word in claim_phrases):
+        return reply
+    unsupported = unsupported_claim_terms(reply, memory)
+    if unsupported:
+        return "这个我这儿没有记录，您告诉我，我再帮您记下。"
+    return reply
 
 
 def _run_recall_memory(memory, args, query_hint=""):
@@ -82,6 +94,7 @@ def _run_mcp_call(args):
 
 def resolve_tool_reply(reply, memory, *, ok, obj, reason, query_hint=""):
     """返回 (display_reply, tool_result, updated_memory, memory_update, blocked, block_reason)。"""
+    reply = _sanitize_memory_claim(reply, memory, query_hint)
     direct = _direct_memory_answer(memory, query_hint)
     if direct is not None:
         display, result = direct

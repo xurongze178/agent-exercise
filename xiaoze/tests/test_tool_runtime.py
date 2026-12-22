@@ -43,6 +43,22 @@ class ToolRuntimeTest(unittest.TestCase):
         self.assertEqual(shown, "您叫潘用生。")
         self.assertTrue(result["found"])
 
+    def test_fabricated_claim_is_replaced(self):
+        reply = "这个您没提过呢，您只说过妈妈和女儿。"
+        ok, obj, reason = parse_and_validate(reply)
+        shown, result, _, _, blocked, _ = resolve_tool_reply(
+            reply, "姓名=潘用生", ok=ok, obj=obj, reason=reason, query_hint="你有女儿吗")
+        self.assertFalse(blocked)
+        self.assertNotIn("妈妈", shown)
+        self.assertNotIn("女儿", shown)
+        self.assertNotIn("只说过", shown)
+
+    def test_supported_claim_is_kept(self):
+        shown, _, _, _, blocked, _ = self.resolve(
+            "这个没记着，您只说过儿子李强。", "姓名=王秀兰；儿子=李强", "你有儿子吗")
+        self.assertFalse(blocked)
+        self.assertIn("儿子李强", shown)
+
     def test_invalid_tool_becomes_safe_reply(self):
         reply = '{"tool": "create_order", "arguments": {"service": "food"}}'
         shown, result, _, _, blocked, _ = self.resolve(reply)
