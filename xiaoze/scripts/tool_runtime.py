@@ -29,6 +29,10 @@ def _format_memory_hit(hit):
 def _direct_memory_answer(memory, query_hint):
     """无需模型自由生成的高置信记忆问答。"""
     q = (query_hint or "").strip()
+    relation_terms = ["儿子", "女儿", "闺女", "孙子", "孙女", "老伴", "老婆", "妻子", "媳妇", "老公", "丈夫",
+                      "妈妈", "母亲", "爸爸", "父亲"]
+    if any(term in q for term in relation_terms):
+        return None
     if not any(w in q for w in ("我叫什么", "我叫啥", "我是谁", "我的名字", "叫什么名字")):
         return None
     hit = retrieve(memory, q)
@@ -37,6 +41,22 @@ def _direct_memory_answer(memory, query_hint):
     key, value = next(iter(hit.items()))
     label = "名字" if key in {"姓名", "备注"} else key
     return f"您叫{value}。", {"found": True, "facts": hit, "key": key}
+
+
+def _direct_relation_answer(memory, query_hint):
+    """高置信回答常见家人关系名，避免旧模型把关系串到人身上。"""
+    q = (query_hint or "").strip()
+    relation_keys = ["老伴", "老婆", "妻子", "媳妇", "老公", "丈夫", "妈妈", "母亲", "爸爸", "父亲", "儿子", "女儿", "孙子", "孙女"]
+    has_relation = any(term in q for term in relation_keys)
+    asks_name = any(term in q for term in ("叫什么", "叫啥", "名字", "是谁", "是谁来着"))
+    if not has_relation or not asks_name:
+        return None
+    hit = retrieve(memory, q)
+    if not hit:
+        return None
+    key, value = next(iter(hit.items()))
+    label = "老伴" if key == "老伴" else key
+    return f"您的{label}叫{value}。", {"found": True, "facts": hit, "key": key}
 
 
 def _sanitize_memory_claim(reply, memory, query_hint):
@@ -98,6 +118,10 @@ def resolve_tool_reply(reply, memory, *, ok, obj, reason, query_hint=""):
     direct = _direct_memory_answer(memory, query_hint)
     if direct is not None:
         display, result = direct
+        return display, result, memory, None, False, ""
+    relation = _direct_relation_answer(memory, query_hint)
+    if relation is not None:
+        display, result = relation
         return display, result, memory, None, False, ""
     if ok and obj:
         tool = obj.get("tool")

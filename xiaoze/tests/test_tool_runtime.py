@@ -43,6 +43,13 @@ class ToolRuntimeTest(unittest.TestCase):
         self.assertEqual(shown, "您叫潘用生。")
         self.assertTrue(result["found"])
 
+    def test_spouse_name_question_uses_partner_memory(self):
+        shown, result, _, _, blocked, _ = self.resolve(
+            "一个完全错误的模型回答", "姓名=何宇泽；老伴=王谦", "我的老婆叫什么名字来着")
+        self.assertFalse(blocked)
+        self.assertEqual(shown, "您的老伴叫王谦。")
+        self.assertEqual(result["key"], "老伴")
+
     def test_fabricated_claim_is_replaced(self):
         reply = "这个您没提过呢，您只说过妈妈和女儿。"
         ok, obj, reason = parse_and_validate(reply)
