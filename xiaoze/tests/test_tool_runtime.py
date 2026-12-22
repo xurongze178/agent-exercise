@@ -22,12 +22,26 @@ class ToolRuntimeTest(unittest.TestCase):
         self.assertIn("儿子=李强", memory)
         self.assertEqual(update, {"key": "儿子", "value": "李强"})
 
+    def test_save_name_from_i_am(self):
+        reply = '{"tool": "save_memory", "arguments": {"category": "profile", "content": "我是潘用生"}}'
+        shown, result, memory, update, blocked, _ = self.resolve(reply)
+        self.assertFalse(blocked)
+        self.assertIn("姓名=潘用生", memory)
+        self.assertEqual(update, {"key": "姓名", "value": "潘用生"})
+
     def test_recall_memory_uses_real_memory(self):
         reply = '{"tool": "recall_memory", "arguments": {"query": "儿子的名字"}}'
         shown, result, _, _, blocked, _ = self.resolve(reply, "儿子=李强（在太原工作）")
         self.assertFalse(blocked)
         self.assertTrue(result["found"])
         self.assertIn("李强", shown)
+
+    def test_direct_name_question_does_not_use_model_reply(self):
+        shown, result, _, _, blocked, _ = self.resolve(
+            "一个完全错误的模型回答", "姓名=潘用生", "我叫什么来着")
+        self.assertFalse(blocked)
+        self.assertEqual(shown, "您叫潘用生。")
+        self.assertTrue(result["found"])
 
     def test_invalid_tool_becomes_safe_reply(self):
         reply = '{"tool": "create_order", "arguments": {"service": "food"}}'

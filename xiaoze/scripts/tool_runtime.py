@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """本地工具兜底执行：在完整设备工具链接入前提供安全、可预测的结果。"""
 import json
-import re
 
-from memory_retrieve import hint_text, retrieve
+from memory_retrieve import retrieve
 from memory_store import apply_save
 
 
@@ -25,6 +24,19 @@ def _format_memory_hit(hit):
     if not parts:
         return "没找到这条记录，您告诉我，我再帮您记下。"
     return "我记得：" + "；".join(parts) + "。"
+
+
+def _direct_memory_answer(memory, query_hint):
+    """无需模型自由生成的高置信记忆问答。"""
+    q = (query_hint or "").strip()
+    if not any(w in q for w in ("我叫什么", "我叫啥", "我是谁", "我的名字", "叫什么名字")):
+        return None
+    hit = retrieve(memory, q)
+    if not hit:
+        return "您还没告诉我名字呢，您说一声，我帮您记下。", {"found": False, "facts": {}}
+    key, value = next(iter(hit.items()))
+    label = "名字" if key in {"姓名", "备注"} else key
+    return f"您叫{value}。", {"found": True, "facts": hit, "key": key}
 
 
 def _run_recall_memory(memory, args, query_hint=""):
@@ -70,6 +82,10 @@ def _run_mcp_call(args):
 
 def resolve_tool_reply(reply, memory, *, ok, obj, reason, query_hint=""):
     """返回 (display_reply, tool_result, updated_memory, memory_update, blocked, block_reason)。"""
+    direct = _direct_memory_answer(memory, query_hint)
+    if direct is not None:
+        display, result = direct
+        return display, result, memory, None, False, ""
     if ok and obj:
         tool = obj.get("tool")
         args = obj.get("arguments", {})

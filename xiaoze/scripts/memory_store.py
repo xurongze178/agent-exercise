@@ -9,6 +9,7 @@
 """
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -24,6 +25,14 @@ CATEGORY_DEFAULT_KEY = {"preference": "饮食", "habit": "习惯", "health": "�
 
 def infer_key(content, category):
     c = (content or "").strip()
+    if any(c.startswith(prefix) for prefix in ("我的名字", "姓名叫", "姓名是", "我叫")):
+        return "姓名"
+    if c.startswith("我是"):
+        named = re.match(r"^我是([^\s，,。！？]{1,12})(?:[，,。]|$)", c)
+        if named and not any(word in named.group(1) for word in ("叫", "一个", "老人", "儿子", "女儿")):
+            return "姓名"
+    if "名字" in c[:10] and ("叫" in c or "是" in c):
+        return "姓名"
     for k in sorted(KNOWN_KEYS, key=len, reverse=True):
         if k in c[:10]:
             return k
@@ -42,12 +51,24 @@ def clean_value(key, content):
     v = (content or "").strip()
     if v.startswith(key):
         v = v[len(key):]
-    for p in ("叫", "是", "为", "："):
+    for p in ("我的名字", "姓名叫", "姓名是", "我叫", "我是", "叫", "是", "为", "："):
         if v.startswith(p):
             v = v[len(p):]
+            break
+    v = re.sub(r"(你记住了|你记一下|你记好了|记住了|记一下|记好了|请记住|帮我记住|帮我记一下)$", "", v)
     if key == "住址" and v.startswith("住"):
         v = v[1:]
     return v.strip("，,。 ")
+
+
+def _split_fact_segments(content, category):
+    text = (content or "").strip()
+    segments = [part.strip() for part in re.split(r"[，,；;]", text) if part.strip()]
+    markers = list(KNOWN_KEYS) + ["我叫", "我是", "我的名字"]
+    keyed = [part for part in segments if any(marker in part for marker in markers)]
+    if len(keyed) >= 2:
+        return keyed
+    return [text]
 
 
 def apply_save(memory_text, args):
@@ -55,9 +76,21 @@ def apply_save(memory_text, args):
     d = parse_memory(memory_text)
     category = args.get("category", "")
     content = args.get("content", "")
-    key = infer_key(content, category)
-    value = clean_value(key, content) or content
-    d[key] = value
+    entries = []
+    for segment in _split_fact_segments(content, category):
+        key = infer_key(segment, category)
+        value = clean_value(key, segment) or segment
+        if value and all(saved_key != key for saved_key, _ in entries):
+            entries.append((key, value))
+    if not entries:
+        return parse_memory(memory_text) and format_memory(d) or memory_text, "备注", content
+    for key, value in entries:
+        d[key] = value
+    if len(entries) == 1:
+        key, value = entries[0]
+    else:
+        key = "、".join(item[0] for item in entries)
+        value = "；".join(f"{item[0]}={item[1]}" for item in entries)
     return format_memory(d), key, value
 
 

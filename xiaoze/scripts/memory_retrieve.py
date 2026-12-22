@@ -31,7 +31,7 @@ KEY_HINTS = [
     (["习惯", "散步"], ["习惯"]),
     (["职业", "退休前", "干啥工作", "以前是"], ["职业"]),
     (["多大", "年龄", "岁"], ["年龄"]),
-    (["我叫", "姓名"], ["姓名"]),
+    (["我叫", "我是谁", "我是", "姓名", "名字", "叫什么"], ["姓名", "备注"]),
 ]
 
 
@@ -52,6 +52,11 @@ def retrieve(memory_text, query):
         hit.pop("用药", None)
     if "多大" in q and any(w in q for w in ["孙女", "孙子", "儿子", "女儿"]):
         hit.pop("年龄", None)
+    direct_name = any(w in q for w in ["我叫什么", "我叫啥", "我是谁", "我的名字", "姓名", "叫什么名字"])
+    if direct_name:
+        for key in ("姓名", "备注"):
+            if key in d:
+                return {key: d[key]}
     return hit
 
 

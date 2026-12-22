@@ -78,6 +78,13 @@
 - 非法工具 JSON（例如 `explain_result`、`create_order`）不再进入对话历史，改为安全自然语言回复；API 同时返回 `tool_result`、`tool_blocked` 和 `block_reason`。
 - 17 个单元测试全部通过；默认适配器仍是 v4.2，本轮未重训。
 
+## 0.10 姓名记忆高置信修正
+
+- `memory_store.py` 现在把“我是潘用生”“我叫潘用生”“我的名字是潘用生”识别为 `姓名`，不再落到 `备注`。
+- 多事实一句话会按逗号/分号拆开分别写入，例如“儿子叫李强，女儿叫李安娜”。
+- `tool_runtime.py` 对“我叫什么/我是谁/叫什么名字”直接按记忆返回，不再使用旧模型自由生成，避免答成“您只说过妈妈和女儿”。
+- 19 个单元测试全部通过；默认适配器仍是 v4.2，本轮未重训。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\xiaoze`**（原目录名 `yiban` 已按用户要求改名；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
