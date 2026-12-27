@@ -16,7 +16,7 @@ ENUMS = {
                      "period": {"today", "last_week", "recent"}},
     "query_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "all"},
                            "period": {"last_week", "recent"}},
-    "contact_family": {"contact": {"daughter", "son", "family", "caregiver"}},
+    "contact_family": {"contact": {"daughter", "son", "family"}},
     "escalate_alert": {"level": {"high", "medium"}},
     "save_memory": {"category": {"profile", "habit", "preference", "health", "family", "event"}},
     "log_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "hearing", "vision"}},

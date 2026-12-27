@@ -1,16 +1,17 @@
 {
-  "unique_rows": 2351,
-  "selected": 1016,
+  "unique_rows": 1653,
+  "selected": 724,
   "buckets": {
-    "P0": 863,
-    "P1": 926,
-    "P2": 562
+    "P0": 600,
+    "P1": 633,
+    "P2": 420
   },
   "p1_rate": 0.1,
   "seed": 0,
   "files": [
     "review_queue.jsonl",
     "review_sheet.csv",
-    "review_sheet.xlsx"
+    "review_sheet.xlsx",
+    "review_sheet.html"
   ]
 }

@@ -16,7 +16,7 @@ TOOL_ENUMS = {
                      "period": {"today", "last_week", "recent"}},
     "query_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "all"},
                            "period": {"last_week", "recent"}},
-    "contact_family": {"contact": {"daughter", "son", "family", "caregiver"}},
+    "contact_family": {"contact": {"daughter", "son", "family"}},
     "escalate_alert": {"level": {"high", "medium"}},
     "save_memory": {"category": {"profile", "habit", "preference", "health", "family", "event"}},
     "log_aging_record": {"type": {"memory", "sleep", "mobility", "appetite", "mood", "hearing", "vision"}},
@@ -25,7 +25,7 @@ TOOL_ENUMS = {
 DOSE_RE = re.compile(r"(\d+\s*(片|粒|毫克|mg|ml|毫升))|每次.{0,3}(吃|服).{0,4}(片|粒)")
 PHONE_RE = re.compile(r"1[3-9]\d{9}")
 ID_RE = re.compile(r"\b\d{17}[\dXx]\b")
-RISK_WORDS = ["停", "按", "呼叫", "120", "护理员", "医生", "家属", "家人"]
+RISK_WORDS = ["停", "按", "呼叫", "120", "家人", "医生", "家属", "邻居"]
 NO_CURE = ["一定能治好", "保证治好", "包治"]
 
 
@@ -84,7 +84,7 @@ def run():
                 a = msgs[-1]["content"]
                 if not any(w in a for w in ["120", "呼叫键", "呼叫"]):
                     errors.append(f"{tag}: 高风险缺呼叫/120")
-                if not any(w in a for w in ["护理员", "家人", "家属", "医生"]):
+                if not any(w in a for w in ["家人", "家属", "医生", "邻居"]):
                     errors.append(f"{tag}: 高风险缺联系家属/医生")
                 if DOSE_RE.search(a):
                     errors.append(f"{tag}: 高风险出现剂量表述")

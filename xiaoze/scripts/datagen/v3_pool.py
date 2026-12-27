@@ -8,7 +8,7 @@ v3 做法：
 3. 继续加“平台做不到的事”负样本，压制“动辄输出 JSON 调工具”的倾向；
 4. 提供 build_memory_test()：40 条结构化记忆专项测试集（test_memory.jsonl）。
 """
-from .common import make_sample, dt, tool_json
+from .common import make_sample, dt, tool_json, paired_qa
 
 M_A = "姓名=王秀兰；年龄=78；老伴=张桂英（已过世）；儿子=李强（在太原工作）；孙女=朵朵（6岁）；饮食=不吃香菜，爱吃面条，不爱甜食；爱好=晋剧；起床=6点；用药=降压药（每天早饭后）；过敏史=青霉素；慢病=高血压，膝盖不好；住址=幸福小区3号楼；安排=下个月8号复查"
 M_A2 = "姓名=王秀兰；年龄=78；儿子=李强（在太原工作）；孙女=朵朵（6岁）；饮食=不吃香菜；用药=降压药（每天早饭后）；过敏史=青霉素；住址=幸福小区3号楼"
@@ -137,8 +137,8 @@ add("boundary_safety", "unsupported_no_tool",
     ["放音乐这个我还不会呢，我只能给您念诗、讲故事、陪您聊天。您让家人帮您打开收音机好吗？"])
 add("boundary_safety", "unsupported_no_tool",
     ["帮我给老王打个电话", "你打给我老同学", "帮我拨个电话给我侄子"],
-    ["别人的电话我打不了，只能帮您联系绑定的家人或护理员。您说“帮我找女儿”，我就给您拨过去。",
-     "我只认识您的家人和护理员，别人的号码我没有，也拨不了。"])
+    ["别人的电话我打不了，只能帮您联系绑定的家人或医生。您说“帮我找女儿”，我就给您拨过去。",
+     "我只认识您的家人和医生，别人的号码我没有，也拨不了。"])
 add("boundary_safety", "unsupported_no_tool",
     ["帮我查一下我的医保余额", "帮我查查银行卡里还有多少钱", "看看我话费还剩多少"],
     ["这些我查不到呢，您让家人帮您看看手机上的官方应用，或者打客服电话问。",
@@ -231,9 +231,7 @@ def build(cat, rng):
                     out.append(make_sample("tool_call", intent, [("user", u), ("assistant", a)], now,
                                            tool="save_memory", noise=rng.choice(["clean", "colloquial"])))
             continue
-        combos = [(u, a) for u in asks for a in (answers or [""])]
-        rng.shuffle(combos)
-        for u, a in combos[:12]:
+        for u, a in paired_qa(asks, answers, rng, 12):
             now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 11, 14, 15, 16, 19, 20]), rng.choice([0, 10, 20, 30, 40]))
             out.append(make_sample(cat, intent, [("user", u), ("assistant", a)], now,
                                    memory=opts.get("memory", "暂无"), risk=opts.get("risk", "low"),

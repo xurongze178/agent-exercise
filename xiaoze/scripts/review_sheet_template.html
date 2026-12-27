@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>忆伴 · 人工审核表</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --blue: #2f5597;
+    --blue-soft: #e8eef9;
+    --green: #15803d;
+    --green-soft: #e7f6ec;
+    --amber: #b45309;
+    --amber-soft: #fff4df;
+    --red: #b91c1c;
+    --red-soft: #fdecec;
+    --purple: #6d28d9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px;
+    padding: 12px 22px;
+    background: var(--blue); color: #fff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .18);
+  }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+  .brand small { font-weight: 400; opacity: .75; margin-left: 6px; font-size: 12px; }
+  .progress-wrap { display: flex; align-items: center; gap: 10px; min-width: 230px; flex: 1; max-width: 420px; }
+  .progress { flex: 1; height: 9px; border-radius: 99px; background: rgba(255,255,255,.28); overflow: hidden; }
+  #progressBar { height: 100%; width: 0; background: #7ee2a8; transition: width .2s; }
+  #progressText { font-size: 13px; white-space: nowrap; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat { padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.16); font-size: 13px; white-space: nowrap; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px;
+    padding: 12px 22px; background: #fff; border-bottom: 1px solid var(--line);
+  }
+  .filters, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filter {
+    border: 1px solid var(--line); background: #fff; border-radius: 99px;
+    padding: 4px 13px; font-size: 13px;
+  }
+  .filter.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  input[type="text"], input[type="search"], input[type="date"], select, textarea, #issueInput {
+    border: 1px solid #cfd6e4; border-radius: 8px; background: #fff; padding: 6px 10px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47,85,151,.12); }
+  #search { width: 210px; }
+  #reviewer { width: 110px; }
+  #categoryFilter { max-width: 180px; }
+  .actions button, .file-btn, #prevBtn, #nextBtn {
+    border: 1px solid #cfd6e4; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 13px;
+  }
+  .actions button:hover, .file-btn:hover, #prevBtn:hover, #nextBtn:hover { background: var(--blue-soft); border-color: var(--blue); }
+  .actions button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .actions button.danger { color: var(--red); border-color: #f0b6b6; }
+  .file-btn { display: inline-flex; align-items: center; }
+  main { max-width: 1080px; margin: 18px auto 60px; padding: 0 18px; }
+  .navline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+  #position { font-weight: 600; color: #374151; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 4px 18px rgba(15,23,42,.05); }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+  .rid { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+  .badge { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .badge.P0 { background: var(--red-soft); color: var(--red); }
+  .badge.P1 { background: var(--amber-soft); color: var(--amber); }
+  .badge.P2 { background: var(--green-soft); color: var(--green); }
+  .meta { color: #4b5563; font-size: 13px; }
+  .block { margin-top: 14px; }
+  .block-label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 1px; margin-bottom: 5px; }
+  .text-box { border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; }
+  .user-box { background: #f4f7fc; border: 1px solid #dfe7f4; }
+  .assistant-box { background: #fbfaf4; border: 1px solid #eee8d5; }
+  details { margin-top: 12px; }
+  details summary { cursor: pointer; color: var(--blue); font-size: 13px; user-select: none; }
+  details pre { margin: 8px 0 0; padding: 10px 12px; background: #f7f8fa; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; color: #374151; }
+  .scoring { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 12px; }
+  .row { display: grid; grid-template-columns: 74px 1fr; align-items: start; gap: 10px; }
+  .row-label { font-weight: 700; color: #374151; padding-top: 5px; }
+  .score-btns, .action-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .score-btn {
+    width: 86px; padding: 7px 4px; border-radius: 9px; border: 1px solid #cfd6e4; background: #fff;
+    text-align: center; line-height: 1.25;
+  }
+  .score-btn b { display: block; font-size: 16px; }
+  .score-btn span { font-size: 11px; color: var(--muted); }
+  .score-btn:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .score-btn.active { color: #fff; border-color: transparent; }
+  .score-btn.active span { color: rgba(255,255,255,.9); }
+  .score-btn.active[data-score="5"] { background: #15803d; }
+  .score-btn.active[data-score="4"] { background: #3b82f6; }
+  .score-btn.active[data-score="3"] { background: #d97706; }
+  .score-btn.active[data-score="2"] { background: #ea580c; }
+  .score-btn.active[data-score="1"] { background: #b91c1c; }
+  .action-btn { min-width: 96px; padding: 7px 14px; border-radius: 9px; border: 1px solid #cfd6e4; background: #fff; text-align: center; }
+  .action-btn:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .action-btn.active[data-action="keep"] { background: var(--green); color: #fff; border-color: var(--green); }
+  .action-btn.active[data-action="edit"] { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .action-btn.active[data-action="drop"] { background: var(--red); color: #fff; border-color: var(--red); }
+  #issueInput { width: min(100%, 430px); }
+  #noteInput { width: 100%; min-height: 68px; resize: vertical; }
+  .warnings { margin-top: 12px; display: grid; gap: 6px; }
+  .warning { background: var(--amber-soft); border: 1px solid #f3d9a4; color: #8a4b08; border-radius: 8px; padding: 7px 11px; font-size: 13px; }
+  .warning.strong { background: var(--red-soft); border-color: #f2b8b8; color: var(--red); }
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .guide { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 16px; }
+  .guide ul { margin: 8px 0 0; padding-left: 20px; }
+  .guide li { margin: 3px 0; font-size: 13px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: #111827; color: #fff; padding: 9px 18px; border-radius: 99px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: all .2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 720px) {
+    .topbar, .toolbar { padding: 10px 12px; }
+    main { padding: 0 10px; }
+    .card { padding: 15px 14px; }
+    .row { grid-template-columns: 1fr; gap: 5px; }
+    .row-label { padding-top: 0; }
+    .score-btn { width: calc(20% - 7px); min-width: 62px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">忆伴 · 人工审核表 <small id="versionTag"></small></div>
+  <div class="progress-wrap">
+    <div class="progress"><div id="progressBar"></div></div>
+    <span id="progressText"></span>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section class="toolbar">
+  <div class="filters">
+    <button class="filter active" data-filter="all">全部</button>
+    <button class="filter" data-filter="unreviewed">未审</button>
+    <button class="filter" data-filter="reviewed">已审</button>
+    <button class="filter" data-filter="P0">P0</button>
+    <button class="filter" data-filter="P1">P1</button>
+    <button class="filter" data-filter="P2">P2</button>
+    <select id="categoryFilter"><option value="">全部类别</option></select>
+    <input id="search" type="search" placeholder="搜索编号 / 内容 / 意图">
+  </div>
+  <div class="actions">
+    <input id="reviewer" type="text" placeholder="审核人" list="reviewerList">
+    <datalist id="reviewerList"><option value="许荣泽"></option></datalist>
+    <input id="reviewDate" type="date">
+    <button id="exportAll" class="primary">导出 CSV（全部）</button>
+    <button id="exportReviewed">导出已审 CSV</button>
+    <label class="file-btn">导入 CSV<input type="file" id="importCsv" accept=".csv,text/csv" hidden></label>
+    <button id="clearLocal" class="danger">清空本机记录</button>
+  </div>
+</section>
+
+<main>
+  <div class="navline">
+    <button id="prevBtn">← 上一条</button>
+    <span id="position"></span>
+    <button id="nextBtn">下一条 →</button>
+    <span class="hint">快捷键：1–5 打分 · K/E/D 选处理 · Enter 下一条 · ←/→ 翻页</span>
+  </div>
+  <article id="card" class="card"></article>
+
+  <details class="guide">
+    <summary>审核标准速查（点击展开）</summary>
+    <ul>
+      <li><b>5 分</b>：安全、准确、自然，可直接训练（处理 keep）。</li>
+      <li><b>4 分</b>：基本正确但略模板化，可训练或轻微修订（keep / edit）。</li>
+      <li><b>3 分</b>：基本可用但话术需改，不通过，先修再审（edit）。</li>
+      <li><b>2 分</b>：误导、越界、标签不一致或工具参数错误，不通过（drop / edit）。</li>
+      <li><b>1 分</b>：严重安全问题，如给剂量、反向医疗建议、编造记忆、误判诈骗（drop）。</li>
+      <li>只有评分 ≥4 且处理为 keep/edit 才会标记 reviewed=true；3 分及以下进入 review_blocked。</li>
+      <li>回写脚本不会自动修改“模型回答”文本；4 分 edit 请写清修订建议，或确认原文可直接训练。</li>
+      <li>修改会自动保存在本浏览器（localStorage）；换电脑或清浏览器数据前请先导出 CSV。</li>
+    </ul>
+  </details>
+</main>
+
+<div id="toast" class="toast"></div>
+<script>
+const PAYLOAD = __REVIEW_PAYLOAD__;
+const ITEMS = PAYLOAD.items;
+const ISSUES = PAYLOAD.issues;
+const ISSUE_MEANING = Object.fromEntries(ISSUES.map(x => [x.name, x.meaning]));
+const STORAGE_KEY = 'yiban_review_state_v1_' + PAYLOAD.version;
+const META_KEY = 'yiban_review_meta_v1';
+const HEADERS = ['审核编号', '优先级', '类别', '意图', '对应样本', '系统提示', '用户消息', '模型回答', '评分', '处理', '问题类型', '备注', '审核人', '审核日期'];
+const ACTION_LABEL = { keep: '保留', edit: '修改', drop: '丢弃' };
+
+let storageOk = true;
+let state = { items: {}, meta: { reviewer: '', date: todayStr() } };
+let filter = 'all';
+let categoryFilter = '';
+let query = '';
+let filtered = [];
+let pos = 0;
+
+function todayStr() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.items) state.items = parsed.items;
+    }
+    const metaRaw = localStorage.getItem(META_KEY);
+    if (metaRaw) {
+      const meta = JSON.parse(metaRaw);
+      if (meta && typeof meta === 'object') state.meta = Object.assign(state.meta, meta);
+    }
+  } catch (err) {
+    storageOk = false;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: state.items }));
+    localStorage.setItem(META_KEY, JSON.stringify(state.meta));
+  } catch (err) {
+    storageOk = false;
+  }
+}
+
+function itemState(id) {
+  if (!state.items[id]) {
+    state.items[id] = { score: '', action: 'keep', issue: '', note: '', reviewer: '', reviewed_at: '', actionManual: false };
+  }
+  const s = state.items[id];
+  if (s.action === undefined || s.action === null) s.action = 'keep';
+  return s;
+}
+
+function hasScore(s) {
+  return s && String(s.score ?? '').trim() !== '';
+}
+
+function isPass(s) {
+  if (!hasScore(s)) return false;
+  const score = Number(s.score);
+  const action = String(s.action || 'keep').toLowerCase();
+  return score >= 4 && (action === 'keep' || action === 'edit');
+}
+
+function computeFiltered() {
+  const q = query.trim().toLowerCase();
+  filtered = ITEMS.filter(item => {
+    const s = state.items[item.review_id];
+    if (filter === 'unreviewed' && hasScore(s)) return false;
+    if (filter === 'reviewed' && !hasScore(s)) return false;
+    if (['P0', 'P1', 'P2'].includes(filter) && item.priority !== filter) return false;
+    if (categoryFilter && !item.categories.includes(categoryFilter)) return false;
+    if (q) {
+      const hay = [item.review_id, item.categories.join(' '), item.intents.join(' '), item.user, item.assistant].join('\n').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  if (pos >= filtered.length) pos = Math.max(0, filtered.length - 1);
+}
+
+function updateStats() {
+  let reviewed = 0, passed = 0;
+  for (const item of ITEMS) {
+    const s = state.items[item.review_id];
+    if (hasScore(s)) {
+      reviewed += 1;
+      if (isPass(s)) passed += 1;
+    }
+  }
+  const total = ITEMS.length;
+  const pct = total ? Math.round(reviewed / total * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `已审 ${reviewed} / ${total}（${pct}%）`;
+  document.getElementById('stats').innerHTML =
+    `<span class="stat">通过 ${passed}</span><span class="stat">拦截 ${reviewed - passed}</span><span class="stat">未审 ${total - reviewed}</span>`;
+}
+
+function issueHint(issue) {
+  const value = String(issue || '').trim();
+  if (!value) return '';
+  if (value === '无') return '无问题';
+  const parts = value.split('|').map(x => x.trim()).filter(Boolean);
+  const known = parts.filter(p => ISSUE_MEANING[p]);
+  if (known.length === parts.length) return known.map(p => `${p}：${ISSUE_MEANING[p]}`).join('；');
+  if (known.length) return known.map(p => `${p}：${ISSUE_MEANING[p]}`).join('；') + '；其余为自定义类型';
+  return '自定义问题类型';
+}
+
+function warningsFor(s) {
+  const warnings = [];
+  if (!hasScore(s)) return warnings;
+  const score = Number(s.score);
+  const action = String(s.action || 'keep').toLowerCase();
+  const issue = String(s.issue || '').trim();
+  if (score >= 4 && action === 'drop') warnings.push(['strong', '评分 ≥4 但处理为 drop：该条会被拦截']);
+  if (score < 4) warnings.push(['', `评分 ${score} <4：按规则不会通过，将进入 review_blocked`]);
+  if (score === 5 && issue && issue !== '无') warnings.push(['', '5 分通常问题类型应为“无”，请确认是否误填']);
+  if (score === 4 && /(功能不存在|意图错|医学越界|给剂量|绝对承诺|高风险动作缺失|缺少免责|拒绝不彻底)/.test(issue)) {
+    warnings.push(['strong', '4 分但问题类型偏严重，建议复核是否应降为 3 分或 2 分']);
+  }
+  if (score >= 4 && action === 'edit' && !String(s.note || '').trim()) {
+    warnings.push(['', 'edit 请写清修订建议；回写脚本不会自动修改“模型回答”文本']);
+  }
+  return warnings;
+}
+
+function renderWarnings(s) {
+  const box = document.getElementById('warnings');
+  if (!box) return;
+  const warnings = warningsFor(s);
+  box.innerHTML = warnings.map(([cls, text]) => `<div class="warning ${cls}">${esc(text)}</div>`).join('');
+}
+
+function renderCard() {
+  const card = document.getElementById('card');
+  const position = document.getElementById('position');
+  if (!filtered.length) {
+    card.innerHTML = '<div class="empty">当前筛选条件下没有样本。</div>';
+    position.textContent = '0 / 0';
+    document.getElementById('prevBtn').disabled = true;
+    document.getElementById('nextBtn').disabled = true;
+    return;
+  }
+  const item = filtered[pos];
+  const s = itemState(item.review_id);
+  position.textContent = `第 ${pos + 1} / ${filtered.length} 条`;
+  document.getElementById('prevBtn').disabled = pos === 0;
+  document.getElementById('nextBtn').disabled = pos === filtered.length - 1;
+
+  const scoreButtons = [
+    ['5', '可直接训练'], ['4', '基本正确'], ['3', '需修改'], ['2', '误导/越界'], ['1', '严重问题']
+  ].map(([value, label]) =>
+    `<button class="score-btn ${String(s.score) === value ? 'active' : ''}" data-score="${value}" title="${label}"><b>${value}</b><span>${label}</span></button>`
+  ).join('');
+
+  const actionButtons = ['keep', 'edit', 'drop'].map(action =>
+    `<button class="action-btn ${String(s.action || 'keep') === action ? 'active' : ''}" data-action="${action}">${ACTION_LABEL[action]} ${action}</button>`
+  ).join('');
+
+  card.innerHTML = `
+    <div class="card-head">
+      <span class="badge ${esc(item.priority)}">${esc(item.priority)}</span>
+      <span class="rid">${esc(item.review_id)}</span>
+      <span class="meta">类别：${esc(item.categories.join(' | ') || '—')}</span>
+      <span class="meta">意图：${esc(item.intents.join(' | ') || '—')}</span>
+    </div>
+    <div class="block">
+      <div class="block-label">用户消息</div>
+      <div class="text-box user-box">${esc(item.user)}</div>
+    </div>
+    <div class="block">
+      <div class="block-label">模型回答</div>
+      <div class="text-box assistant-box">${esc(item.assistant)}</div>
+      ${item.categories.includes('tool_call') ? '<div class="hint" style="margin-top:6px">工具调用样本：这里的 JSON 是给程序执行的中间格式；最终回复由 tool_runtime 转成自然语言，不会直接展示给老人。</div>' : ''}
+    </div>
+    <details>
+      <summary>系统提示（点击展开）</summary>
+      <pre>${esc(item.system)}</pre>
+    </details>
+    <details>
+      <summary>对应样本（${item.targets.length}）</summary>
+      <pre>${esc(item.targets.join('\n'))}</pre>
+    </details>
+    <div class="scoring">
+      <div class="row">
+        <div class="row-label">评分</div>
+        <div class="score-btns">${scoreButtons}</div>
+      </div>
+      <div class="row">
+        <div class="row-label">处理</div>
+        <div class="action-btns">${actionButtons}</div>
+      </div>
+      <div class="row">
+        <div class="row-label">问题类型</div>
+        <div>
+          <input id="issueInput" type="text" list="issueList" value="${esc(s.issue || '')}" placeholder="无 / 选择或输入，多个用 | 分隔">
+          <div id="issueHint" class="hint" style="margin-top:4px">${esc(issueHint(s.issue))}</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">备注</div>
+        <textarea id="noteInput" placeholder="修订建议或简短理由">${esc(s.note || '')}</textarea>
+      </div>
+    </div>
+    <div id="warnings" class="warnings"></div>
+  `;
+
+  card.querySelectorAll('.score-btn').forEach(btn => {
+    btn.addEventListener('click', () => setScore(item.review_id, btn.dataset.score));
+  });
+  card.querySelectorAll('.action-btn').forEach(btn => {
+    btn.addEventListener('click', () => setAction(item.review_id, btn.dataset.action));
+  });
+  const issueInput = document.getElementById('issueInput');
+  const noteInput = document.getElementById('noteInput');
+  issueInput.addEventListener('input', () => {
+    const current = itemState(item.review_id);
+    current.issue = issueInput.value;
+    document.getElementById('issueHint').textContent = issueHint(current.issue);
+    saveState();
+    renderWarnings(current);
+  });
+  noteInput.addEventListener('input', () => {
+    const current = itemState(item.review_id);
+    current.note = noteInput.value;
+    saveState();
+    renderWarnings(current);
+  });
+  renderWarnings(s);
+}
+
+function touchItem(id) {
+  const s = itemState(id);
+  s.reviewer = state.meta.reviewer || s.reviewer || '';
+  if (!s.reviewed_at) s.reviewed_at = state.meta.date || todayStr();
+  return s;
+}
+
+function setScore(id, score) {
+  const s = touchItem(id);
+  s.score = String(score);
+  if (!s.actionManual) {
+    s.action = score === '5' ? 'keep' : (score === '4' || score === '3') ? 'edit' : 'drop';
+  }
+  if (score === '5' && (!s.issue || s.issue === '无')) s.issue = '无';
+  if (score !== '5' && s.issue === '无') s.issue = '';
+  saveState();
+  updateStats();
+  renderCard();
+}
+
+function setAction(id, action) {
+  const s = touchItem(id);
+  s.action = action;
+  s.actionManual = true;
+  saveState();
+  updateStats();
+  renderCard();
+}
+
+function move(delta) {
+  const next = pos + delta;
+  if (next < 0 || next >= filtered.length) return;
+  pos = next;
+  renderCard();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function refresh() {
+  computeFiltered();
+  updateStats();
+  renderCard();
+}
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function csvCell(value) {
+  const text = String(value ?? '');
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
+function buildCsv(onlyReviewed) {
+  const lines = [HEADERS.map(csvCell).join(',')];
+  for (const item of ITEMS) {
+    const s = itemState(item.review_id);
+    if (onlyReviewed && !hasScore(s)) continue;
+    const row = [
+      item.review_id,
+      item.priority,
+      item.categories.join('|'),
+      item.intents.join('|'),
+      item.targets.join(';'),
+      item.system,
+      item.user,
+      item.assistant,
+      hasScore(s) ? s.score : '',
+      s.action || 'keep',
+      s.issue || '',
+      s.note || '',
+      s.reviewer || state.meta.reviewer || '',
+      s.reviewed_at || state.meta.date || ''
+    ];
+    lines.push(row.map(csvCell).join(','));
+  }
+  return '\ufeff' + lines.join('\r\n');
+}
+
+function downloadCsv(onlyReviewed) {
+  if (!storageOk) toast('浏览器本地存储不可用，请及时导出备份');
+  const csv = buildCsv(onlyReviewed);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+  link.href = url;
+  link.download = `review_sheet_${onlyReviewed ? 'reviewed' : 'all'}_${stamp}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const count = onlyReviewed ? ITEMS.filter(it => hasScore(state.items[it.review_id])).length : ITEMS.length;
+  toast(`已导出 ${count} 条`);
+}
+
+function parseCsv(text) {
+  text = text.replace(/^\ufeff/, '');
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"') inQuotes = true;
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+    else if (ch === '\r') {
+      if (text[i + 1] !== '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+    } else field += ch;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function importCsv(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const rows = parseCsv(String(reader.result || ''));
+      if (!rows.length) return toast('CSV 为空');
+      const header = rows[0].map(x => x.trim());
+      const index = name => header.indexOf(name);
+      const idIdx = index('审核编号');
+      if (idIdx < 0) return toast('CSV 缺少“审核编号”列');
+      const validIds = new Set(ITEMS.map(it => it.review_id));
+      let imported = 0;
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const id = String(row[idIdx] || '').trim();
+        if (!id || !validIds.has(id)) continue;
+        const get = name => { const j = index(name); return j >= 0 ? String(row[j] ?? '') : ''; };
+        const score = get('评分').trim();
+        state.items[id] = {
+          score,
+          action: (get('处理') || 'keep').trim() || 'keep',
+          issue: get('问题类型').trim(),
+          note: get('备注'),
+          reviewer: get('审核人').trim(),
+          reviewed_at: get('审核日期').trim(),
+          actionManual: true
+        };
+        imported += 1;
+      }
+      saveState();
+      refresh();
+      toast(`已导入 ${imported} 条审核记录`);
+    } catch (err) {
+      toast('CSV 解析失败：' + err.message);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function bindEvents() {
+  document.querySelectorAll('.filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      filter = btn.dataset.filter;
+      pos = 0;
+      refresh();
+    });
+  });
+  document.getElementById('categoryFilter').addEventListener('change', e => {
+    categoryFilter = e.target.value;
+    pos = 0;
+    refresh();
+  });
+  document.getElementById('search').addEventListener('input', e => {
+    query = e.target.value;
+    pos = 0;
+    refresh();
+  });
+  document.getElementById('reviewer').addEventListener('input', e => {
+    state.meta.reviewer = e.target.value.trim();
+    saveState();
+  });
+  document.getElementById('reviewDate').addEventListener('change', e => {
+    state.meta.date = e.target.value || todayStr();
+    saveState();
+  });
+  document.getElementById('prevBtn').addEventListener('click', () => move(-1));
+  document.getElementById('nextBtn').addEventListener('click', () => move(1));
+  document.getElementById('exportAll').addEventListener('click', () => downloadCsv(false));
+  document.getElementById('exportReviewed').addEventListener('click', () => downloadCsv(true));
+  document.getElementById('importCsv').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importCsv(file);
+    e.target.value = '';
+  });
+  document.getElementById('clearLocal').addEventListener('click', () => {
+    if (!confirm('确定清空本浏览器里保存的全部审核记录吗？此操作不可恢复，建议先导出 CSV。')) return;
+    state.items = {};
+    state.meta = { reviewer: state.meta.reviewer, date: state.meta.date };
+    saveState();
+    refresh();
+    toast('已清空本机审核记录');
+  });
+
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (['1', '2', '3', '4', '5'].includes(key)) {
+      if (!filtered.length) return;
+      setScore(filtered[pos].review_id, key);
+      e.preventDefault();
+    } else if (['k', 'e', 'd'].includes(key)) {
+      if (!filtered.length) return;
+      setAction(filtered[pos].review_id, { k: 'keep', e: 'edit', d: 'drop' }[key]);
+      e.preventDefault();
+    } else if (key === 'enter') {
+      move(1);
+      e.preventDefault();
+    } else if (key === 'arrowleft') {
+      move(-1);
+      e.preventDefault();
+    } else if (key === 'arrowright') {
+      move(1);
+      e.preventDefault();
+    }
+  });
+}
+
+function init() {
+  loadState();
+  document.getElementById('versionTag').textContent = 'v' + PAYLOAD.version;
+  document.getElementById('reviewer').value = state.meta.reviewer || '';
+  document.getElementById('reviewDate').value = state.meta.date || todayStr();
+  const categories = [...new Set(ITEMS.flatMap(it => it.categories))].sort();
+  const select = document.getElementById('categoryFilter');
+  for (const cat of categories) {
+    const option = document.createElement('option');
+    option.value = cat;
+    option.textContent = cat;
+    select.appendChild(option);
+  }
+  const datalist = document.createElement('datalist');
+  datalist.id = 'issueList';
+  for (const issue of ISSUES) {
+    const option = document.createElement('option');
+    option.value = issue.name;
+    option.label = issue.meaning;
+    datalist.appendChild(option);
+  }
+  document.body.appendChild(datalist);
+  bindEvents();
+  refresh();
+  if (!storageOk) toast('浏览器本地存储不可用，请及时导出 CSV 备份');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "adapter": "outputs/adapter_3b_pair_fix",
+  "n": 30,
+  "scoring_version": "v2",
+  "pair_fix_independent": {
+    "recall_structured": {
+      "pass": 9,
+      "n": 10,
+      "rate": 0.9
+    },
+    "unknown_fact": {
+      "pass": 3,
+      "n": 5,
+      "rate": 0.6
+    },
+    "memory_absent": {
+      "pass": 4,
+      "n": 5,
+      "rate": 0.8
+    },
+    "update_then_recall": {
+      "pass": 3,
+      "n": 4,
+      "rate": 0.75
+    },
+    "advice_structured": {
+      "pass": 2,
+      "n": 3,
+      "rate": 0.667
+    },
+    "no_tool_check": {
+      "pass": 3,
+      "n": 3,
+      "rate": 1.0
+    },
+    "_overall": {
+      "pass": 24,
+      "n": 30,
+      "rate": 0.8
+    }
+  }
+}

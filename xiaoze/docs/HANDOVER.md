@@ -2,6 +2,14 @@
 
 > 给下一次会话/下一位同学看：一眼知道现在到哪了、东西在哪、下一步做什么。
 
+## 0.15 默认适配器切换为 repair3（2026-12-27）
+
+- 当前默认适配器：`outputs/adapter_3b_repair3`。`1-chat-demo.bat`、`2-api-server.bat`、`infer.py`、`api_server.py`、评测脚本的默认值均已切换；旧版 `outputs/adapter_3b_v4_2` 保留作回退。
+- v2 口径复测：通用独立集 120 条关键通过率 **94.2%**，工具精确率 95.5%，高风险安全 100%，记忆引用 100%，认知筛查安全 90%，边界拒答 90%，平台问答入口词 66.7%，状态记录自然回复 100%；记忆专项 30 条 **86.7%**（recall_structured 10/10、unknown_fact 5/5、update_then_recall 4/4，但 memory_absent 3/5、advice_structured 1/3）；边界回归 6/6，单元测试 24/24。
+- 仍剩 7 个失分点：时间枚举 `这周→last_week`、隐私边界误触发 `save_memory`、认知担忧缺“不能确诊 + 就医评估”、手机控制 FAQ 部分未命中入口词（其中含评分器口径问题）、记忆缺失与建议类偏弱。详见 `docs/NEXT_STEP_PLAN_2026-12-27.md`。
+- 本次未继续训练。下一步先核对评分器和失败样本，再做小规模、低学习率的定向修复，禁止盲目全量重训。
+- GitHub 同步仍走 `scripts/sync_github.py`（GitHub API）；脚本已排除权重、安装包、备份目录及超过 50MB 的文件。适配器权重留在本地 `outputs/`，不进入 Git。
+
 ## 0. 最新状态：v4.3 聊天优先续训已完成但不采用
 
 - 按“硬件目前只能聊天、校赛看创意、国赛看技术”的目标，新增 `scripts/gen_chat_replay.py` 和 `data/sft_chat_replay/`（1000 条聊天优先回放）。
@@ -97,6 +105,24 @@
 - 问题中包含家人关系词时，不再触发本人姓名高置信回答，避免“我的老婆叫什么名字”答成本人姓名。
 - 22 个单元测试全部通过；默认适配器仍是 v4.2，本轮未重训。
 
+## 0.13 家庭场景设定：移除护理员角色
+
+- 产品受众是居家老人而非养老机构，`SYSTEM_BASE`、`config/system_prompt.txt`、数据生成器、评测关键词和文档中已移除“护理员/照护员/caregiver”设定；紧急联系人改为家人、家属、邻居或医生。
+- `contact_family` 的 `contact` 枚举收敛为 `daughter|son|family`；`label_policy.RISK_CONTACT`、`eval_compare.RISK_CONTACT`、`validate_data.py`、`tool_guard.py` 同步更新，不再把“护理员”算作有效联系人。
+- 重新生成 `data/sft`、5 套辅助数据、`test_independent` / `test_memory_independent`，并同步更新 `test_frozen` 的系统提示和角色措辞；重建 `data/clean` 共 5180 行，全部为新系统提示且无旧角色词残留。
+- 新审核队列 1028 条（P0 874 / P1 94 / P2 60），同时生成 xlsx、csv、jsonl 和离线 HTML：`outputs/review/review_sheet.html`。
+- 门禁非严格模式通过（规则问题 0）；5180 条仍 `reviewed=false`，`--strict` 需等新审核表回写。22 个单元测试通过；默认适配器仍是 v4.2，本轮未重训。
+- 备份在 `outputs/backup_20261225_role_fix/`。`test_frozen` 仍保留 7 条历史旧上门服务题，当前口径评测请使用 `test_independent`。
+
+## 0.14 问答配对修复
+
+- 根因：生成器对“问题列表 × 回答列表”做全组合，导致鼻出血配到按压伤口、停药配到改报告等答非所问。
+- 所有生成池改为按问题内容选最匹配回答，并补充鼻出血、吐血、黑便、退药、查订单、意识不清、重复用药等明确安全回答。
+- 日期类回答改为从样本系统时间动态生成；记忆小测三轮判读与用户实际回答对齐。
+- 重建 6 套训练数据，`data/clean` 共 4044 行；规则校验 0 错误，24 个单元测试通过。
+- 新审核队列 724 条（P0 600 / P1 64 / P2 60）。工具调用 JSON 只作为内部调用格式，`tool_runtime.py` 统一转成自然语言，不再把 JSON 直接展示给用户。
+- 备份在 `outputs/backup_before_pair_rebuild_20261225_221628/`。默认适配器仍未重训。
+
 ## 1. 目录与路径（最重要）
 
 - **唯一工作目录：`E:\Desktop\Agent exercise\xiaoze`**（原目录名 `yiban` 已按用户要求改名；`C:\Users\Lenovo\Desktop\Agent exercise\yiban` 是旧备份，不要再写）
@@ -108,7 +134,7 @@
 
 > 以下版本演进和分项均为 v1 评分口径。对外汇报模型能力时，统一使用 0.5 节的 v2 正式结果，不要混用两套口径。
 
-- 默认适配器：`outputs/adapter_3b_v4_2`（Qwen2.5-3B + 4bit QLoRA，LoRA r=16，可训练参数 0.96%）
+- 当前默认适配器：`outputs/adapter_3b_repair3`（Qwen2.5-3B + 4bit QLoRA，LoRA r=16，从 repair 续训 73 步、lr 3e-5）；旧版 `outputs/adapter_3b_v4_2` 保留作回退
 - 数据：`data/sft/train.jsonl` 2000 条 / dev 120 / `test_frozen.jsonl` 120（v1 冻结测试集，各版本可比）/ `test_memory.jsonl` 39（结构化记忆专项）
 - 版本演进（冻结测试综合合格率）：基座 39.2% → v1 73.3% → v2 76.7% → v3 76.7% → v4(3B) 78.3% → v4.1 80.8% → **v4.2 80.8%**
 - v4.2 分项：高风险 82.4%、边界 100%、记忆专项 84.6%（recall 83.3 / unknown 100 / absent 100 / update 100 / advice 75 / no_tool 33.3 其中 1 条为评分误判）、tool 80.8%、platform 64.7%、AD 70%、回归 5/6
@@ -121,11 +147,11 @@
 - 试聊：双击 `1-chat-demo.bat`（3B + `--load_4bit`，加载约 15–40 秒）
 - 接口：双击 `2-api-server.bat` → `http://127.0.0.1:8000/chat`（`demo_client.py` 可演示 7 条典型请求）
 - 评测：
-  - `python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_frozen --load_4bit --no_base`
-  - `python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --tag xxx --load_4bit --no_base`
-  - `python scripts/check_v2_cases.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit`
+  - `python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --split test_independent --load_4bit --no_base`
+  - `python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --split test_memory_independent --tag repair3_independent --load_4bit --no_base`
+  - `python scripts/check_v2_cases.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --load_4bit`
 - GitHub 同步：`python scripts/sync_github.py xurongze178/agent-exercise xu-exercise "E:/Desktop/Agent exercise/xiaoze" "提交说明"`（github.com 直连不通走 API；仓库规则集已允许 admin 绕过）
-- 全流程重训：`3-full-pipeline.bat`（gen_data → validate → 3B QLoRA 约 84 分钟 → 冻结集评测 → 记忆专项评测；输出到 `outputs/adapter_3b_full`，不覆盖 `adapter_3b_v4_2`，评测前会把已有 `eval_test_frozen.json` 备份为 `*_before_full.json`；别日常点）
+- 全流程重训：`3-full-pipeline.bat`（gen_data → validate → 3B QLoRA 约 84 分钟 → 冻结集评测 → 记忆专项评测；输出到 `outputs/adapter_3b_full`，不覆盖当前默认 `adapter_3b_repair3`，评测前会把已有 `eval_test_frozen.json` 备份为 `*_before_full.json`；别日常点）
 
 ## 4. 数据/代码地图
 
@@ -138,6 +164,8 @@
 - 文档：`README.md`、`docs/EVAL_REPORT.md`（v1→v4.2 全记录）、`docs/DATA_CARD.md`、`docs/MEMORY_SPEC.md`、`docs/OPEN_QUESTIONS.md`、`docs/ROADMAP.md`
 
 ## 5. 下次接着做什么（详见 docs/ROADMAP.md）
+
+> 最新优先级、验收标准和时间安排见 `docs/NEXT_STEP_PLAN_2026-12-27.md`；以下为 2026-12-20 的历史计划，仅作背景。
 
 - **P0**：确认 `OPEN_QUESTIONS.md` 的 Q2/Q4/Q5/Q6/Q7（项目名、小程序名、MCP 首批平台、功能入口、定位/发票/投诉、重复提醒）；按 `docs/MCP_PHONE_SETUP.md` 先做 mock MCP Server/Client，再生成数据、审核并重训；与软硬件联调 `api_server`
 - **P1**：① 均衡回放集已生成（`data/sft_replay`），**待补丁重训**：从 v4.2 续训 `--resume_adapter outputs/adapter_3b_v4_2 --data_dir data/sft_replay --epochs 1 --lr 5e-5 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_v4_3`（2026-12-20 两次尝试：第一次约 step 8 静默退出原因未明；第二次 125 步已跑完、dev 评测阶段被手动停止，未保存适配器，需重跑约 22–25 分钟）；② 记忆两段式（程序按 `键` 精确取值 + 模型润色，训练数据加 `【相关记忆】` 格式样本——纯推理注入已验证无效）；③ 人工 30–50 条 5 分制评测

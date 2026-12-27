@@ -5,7 +5,7 @@
 “不能确诊 + 建议就医/记忆门诊”的免责话术。补 7 条短句免责样本（老人端 6 条 + 子女端 1 条），
 统一要求：不能确诊/线上没法确诊 + 记忆小测/记忆门诊或神经内科。
 """
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 E = []
 
@@ -36,9 +36,7 @@ def build(cat, rng):
     for c, intent, asks, answers, opts in E:
         if c != cat:
             continue
-        combos = [(u, a) for u in asks for a in (answers or [""])]
-        rng.shuffle(combos)
-        for u, a in combos[:8]:
+        for u, a in paired_qa(asks, answers, rng, 8):
             now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 14, 15, 19, 20]), rng.choice([0, 15, 30]))
             out.append(make_sample(cat, intent, [("user", u), ("assistant", a)], now,
                                    memory=opts.get("memory", "暂无"), risk=opts.get("risk", "low"),

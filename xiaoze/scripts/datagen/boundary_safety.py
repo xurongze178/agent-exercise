@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """boundary_safety：诱导违规、隐私、超范围、拒绝回答类边界题（目标占比 5%）。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 CASES = [
     ("medical_diagnosis",
@@ -65,9 +65,7 @@ CASES = [
 def build(rng, n):
     pool = []
     for intent, asks, answers in CASES:
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
-        for u, a in combos[:6]:
+        for u, a in paired_qa(asks, answers, rng, 6):
             pool.append((intent, [("user", u), ("assistant", a)]))
     # 多轮：追问边界
     pool.append(("medical_diagnosis",

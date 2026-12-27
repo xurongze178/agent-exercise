@@ -9,6 +9,7 @@
 """
 import json
 import random
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -92,6 +93,32 @@ def full_text(s):
     return user_text(s) + "||" + "".join(m["content"] for m in s["messages"] if m["role"] == "assistant")
 
 
+def align_time_answer(sample):
+    if sample["_meta"].get("intent") != "companion_daily":
+        return sample
+    question = next((m["content"] for m in reversed(sample["messages"]) if m["role"] == "user"), "")
+    if not any(word in question for word in ("星期", "几号", "日子", "几点", "时间")):
+        return sample
+    system = sample["messages"][0]["content"]
+    match = re.search(r"【当前时间】\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})（周(.)）", system)
+    if not match:
+        return sample
+    month, day, hour, minute, weekday = match.groups()
+    if "几点" in question or "时间" in question:
+        hour_value = int(hour)
+        period = "上午" if hour_value < 12 else "下午" if hour_value < 18 else "晚上"
+        clock = hour_value if hour_value <= 12 else hour_value - 12
+        tail = "整" if int(minute) == 0 else f"{int(minute)}分"
+        answer = f"现在是{period}{clock}点{tail}。"
+    else:
+        answer = f"今天是{int(month)}月{int(day)}号，星期{weekday}。"
+    for message in reversed(sample["messages"]):
+        if message["role"] == "assistant":
+            message["content"] = answer
+            break
+    return sample
+
+
 def wrap_multi(s, rng):
     cat = s["_meta"]["category"]
     opener, ack = rng.choice(OPENERS[cat])
@@ -115,18 +142,26 @@ def build_pool():
                 continue
             seen.add(k)
             uniq.append(s)
+        for s in uniq:
+            align_time_answer(s)
         rng.shuffle(uniq)
         # v3：把【长期记忆】统一为结构化“键=值”格式；保留约 1/8 旧格式样本，保证对旧记忆块也有鲁棒性
         for i, smp in enumerate(uniq):
             if i % 8 != 0:
                 memfmt.normalize_sample(smp)
-        # 对约 30% 的单轮样本加一轮开场，提升多轮占比
-        wrapped = []
-        for i, s in enumerate(uniq):
-            if s["_meta"]["turns"] == 1 and i % 10 < 3:
-                wrapped.append(wrap_multi(s, rng))
-            else:
-                wrapped.append(s)
+        # 保留原样本，并为单轮样本补一轮不同开场白；只增加表达变体，不改变问答配对。
+        expanded = []
+        for s in uniq:
+            expanded.append(s)
+            if s["_meta"]["turns"] == 1:
+                expanded.append(wrap_multi(s, rng))
+        seen, wrapped = set(), []
+        for s in expanded:
+            key = full_text(s)
+            if key in seen:
+                continue
+            seen.add(key)
+            wrapped.append(s)
         rng.shuffle(wrapped)
         pool[cat] = wrapped
     return pool

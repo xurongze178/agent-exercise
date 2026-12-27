@@ -80,6 +80,22 @@ class ToolRuntimeTest(unittest.TestCase):
         self.assertIn("还没连上", shown)
         self.assertEqual(result["code"], "MCP_NOT_CONNECTED")
 
+    def test_reminder_tool_has_human_reply(self):
+        reply = '{"tool": "set_reminder", "arguments": {"time": "2026-12-17 08:00", "content": "吃药"}}'
+        shown, result, _, _, blocked, _ = self.resolve(reply)
+        self.assertFalse(blocked)
+        self.assertEqual(shown, "好，我帮您设这个提醒。")
+        self.assertEqual(result["tool"], "set_reminder")
+        self.assertNotIn("{", shown)
+
+    def test_health_tool_has_human_reply(self):
+        reply = '{"tool": "query_health", "arguments": {"metric": "sleep", "period": "last_week"}}'
+        shown, result, _, _, blocked, _ = self.resolve(reply)
+        self.assertFalse(blocked)
+        self.assertEqual(shown, "好，我帮您查一下健康数据。")
+        self.assertEqual(result["tool"], "query_health")
+        self.assertNotIn("{", shown)
+
 
 if __name__ == "__main__":
     unittest.main()

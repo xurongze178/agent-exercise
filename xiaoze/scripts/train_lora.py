@@ -47,6 +47,16 @@ def load_jsonl(path):
     return [json.loads(l) for l in open(path, encoding="utf-8")]
 
 
+def filter_blocked(rows, meta_path):
+    if not meta_path.exists():
+        return rows, 0
+    metas = load_jsonl(meta_path)
+    if len(rows) != len(metas):
+        raise ValueError(f"{meta_path.name} 与训练数据行数不一致：{len(metas)} != {len(rows)}")
+    kept = [row for row, meta in zip(rows, metas) if not meta.get("review_blocked")]
+    return kept, len(rows) - len(kept)
+
+
 def build_features(rows, tok, max_len):
     """把 sharegpt 对话转成 input_ids/labels，只在 assistant 回复上计算 loss。"""
     feats = []
@@ -68,8 +78,9 @@ def build_features(rows, tok, max_len):
                 prefix_msgs = prefix_msgs + [m]
             else:
                 prefix_msgs.append(m)
-        input_ids = input_ids[:max_len]
-        labels = labels[:max_len]
+        if len(input_ids) > max_len:
+            input_ids = input_ids[-max_len:]
+            labels = labels[-max_len:]
         feats.append({"input_ids": input_ids, "labels": labels, "attention_mask": [1] * len(input_ids)})
     return feats
 
@@ -138,11 +149,15 @@ def main():
         model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
-    train_rows = load_jsonl(Path(args.data_dir) / "train.jsonl")
-    dev_rows = load_jsonl(Path(args.data_dir) / "dev.jsonl")
+    data_dir = Path(args.data_dir)
+    train_rows = load_jsonl(data_dir / "train.jsonl")
+    dev_rows = load_jsonl(data_dir / "dev.jsonl")
+    train_rows, train_blocked = filter_blocked(train_rows, data_dir / "train_meta.jsonl")
+    dev_rows, dev_blocked = filter_blocked(dev_rows, data_dir / "dev_meta.jsonl")
     train_ds = ListDataset(build_features(train_rows, tok, args.max_len))
     dev_ds = ListDataset(build_features(dev_rows, tok, args.max_len))
-    print(f"train={len(train_ds)} dev={len(dev_ds)} 平均长度={sum(len(x['input_ids']) for x in train_ds)/len(train_ds):.0f}")
+    print(f"train={len(train_ds)} dev={len(dev_ds)} 已跳过审核未通过 train={train_blocked} dev={dev_blocked} "
+          f"平均长度={sum(len(x['input_ids']) for x in train_ds)/len(train_ds):.0f}")
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)

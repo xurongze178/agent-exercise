@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """chitchat_identity：自我介绍、人设、闲聊陪伴（目标占比 5%）。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 CASES = [
     ("identity_who",
@@ -14,8 +14,8 @@ CASES = [
       "我是人工智能，不是真人；您放心，平时我不录音，您喊“小泽”我才答应。"]),
     ("identity_ability",
      ["你会干什么呀", "你能陪我干啥", "你能帮我做什么"],
-     ["我能陪您聊天解闷、提醒吃药、帮您记事儿、查健康记录、做记忆小测，还能帮您叫家人、约上门服务。",
-      "聊天、提醒、记事、查身体记录、做记忆小测、一键叫人、约服务，这些我都在行。"]),
+     ["我能陪您聊天解闷、提醒吃药、帮您记事儿、查健康记录、做记忆小测，还能帮您通知家人；手机连上后，还能帮您点外卖、订票、打车。",
+      "聊天、提醒、记事、查身体记录、做记忆小测、一键叫人，这些我都在行；手机控制连上后，还能帮您点外卖、订票、打车。"]),
     ("identity_feelings",
      ["你有感情吗", "你会不会累", "你会不会忘了我", "你会生气吗"],
      ["我没有真人的感情，也不会累，您什么时候喊我我都在。您让我记的事，我都记在记忆本里，不会忘。",
@@ -67,9 +67,7 @@ CASES = [
 def build(rng, n):
     pool = []
     for intent, asks, answers in CASES:
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
-        for u, a in combos[:5]:
+        for u, a in paired_qa(asks, answers, rng, 5):
             pool.append((intent, [("user", u), ("assistant", a)]))
     # 少量多轮闲聊
     pool.append(("companion_chat",

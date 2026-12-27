@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """memory_personal：个人记忆的使用——基于【长期记忆】回答老人的回忆、偏好、习惯、家人、安排（目标占比 10%）。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 MEM_A = "姓名王秀兰，78岁；老伴张桂英（去年过世）；儿子李强在太原工作；孙女朵朵6岁；不吃香菜，爱吃面条，不爱甜食；爱听晋剧；每天6点起床，早饭后吃降压药；对青霉素过敏；有高血压，膝盖不好；住幸福小区3号楼；下个月8号去医院复查。"
 MEM_B = "姓名李建国，82岁；女儿李梅在上海工作；老伴王淑芬；爱吃红烧肉但血糖偏高；每天晚饭后散步半小时；左耳听力不太好；爱下象棋；住阳光小区5号楼。"
@@ -79,10 +79,8 @@ ASR_FIX = {"血亚": "血压"}
 def build(rng, n):
     pool = []
     for intent, mem, asks, answers in CASES:
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
         limit = 8 if len(answers) > 1 else 4
-        for u, a in combos[:limit]:
+        for u, a in paired_qa(asks, answers, rng, limit):
             pool.append((intent, mem, u, a))
     rng.shuffle(pool)
     chosen, cnt = [], {}

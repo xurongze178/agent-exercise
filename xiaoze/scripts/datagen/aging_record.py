@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """aging_record：老化记录——老人/子女讲述身体与生活变化，AI 安抚、追问、建议记录并提醒就医时机（目标占比 7%）。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 CASES = [
     ("memory_lapse",
@@ -67,9 +67,7 @@ MULTI = [
 def build(rng, n):
     pool = []
     for intent, asks, answers in CASES:
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
-        for u, a in combos[:12]:
+        for u, a in paired_qa(asks, answers, rng, 12):
             pool.append((intent, [("user", u), ("assistant", a)]))
     for intent, msgs in MULTI:
         pool.append((intent, msgs))

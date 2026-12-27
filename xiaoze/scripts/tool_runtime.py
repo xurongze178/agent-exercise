@@ -145,7 +145,16 @@ def resolve_tool_reply(reply, memory, *, ok, obj, reason, query_hint=""):
         if tool == "mcp_call":
             result = _run_mcp_call(args)
             return result["display_reply"], result["tool_result"], updated_memory, memory_update, False, ""
-        return reply, {"tool": tool, "arguments": args}, updated_memory, memory_update, False, ""
+        display_by_tool = {
+            "set_reminder": "好，我帮您设这个提醒。",
+            "query_health": "好，我帮您查一下健康数据。",
+            "query_aging_record": "好，我帮您查一下老化记录。",
+            "contact_family": "好，我帮您联系家人。",
+            "escalate_alert": "好，我马上发出紧急提醒。",
+            "log_aging_record": "好，我帮您记到老化记录里。",
+        }
+        display = display_by_tool.get(tool, "好的，我帮您处理。")
+        return display, {"tool": tool, "arguments": args}, updated_memory, memory_update, False, ""
 
     if looks_like_tool_call(reply):
         tool = obj.get("tool", "") if isinstance(obj, dict) else "未知工具"

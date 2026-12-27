@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """ad_screening：阿尔兹海默症风险辨析——只做风险提示（正常老化/需关注/建议就医），绝不确诊（目标占比 8%）。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 CASES = [
     ("worry_self",
@@ -60,12 +60,12 @@ SCREENING = [
     # (结果等级, 描述, 用户答法)
     ("正常老化",
      "答得挺清楚。整体看算正常老化，平时多动脑、多聊天，半年后再测一次就行。",
-     ["今天是12月10号，星期四", "12月10号，星期四，我在太原", "苹果、钥匙，还有一个想不起来了"]),
+     ["今天是12月10号，星期四", "12月10号，星期四，我在太原", "苹果、钥匙、公园"]),
     ("需关注",
-     "有两个没答上来。提示“需关注”，不是确诊，建议把情况记到老化记录里，下次复诊带给医生看看。",
+     "有的没答上来。提示“需关注”，不是确诊，建议把情况记到老化记录里，下次复诊带给医生看看。",
      ["好像是12月吧，星期几真忘了", "12月……星期几说不上来", "就记住一个苹果"]),
     ("建议就医",
-     "好几个都没答对。提示“建议就医”，别慌，这只是一个参考，尽快让家人陪您去记忆门诊或神经内科看看。",
+     "答得不太理想。提示“建议就医”，别慌，这只是一个参考，尽快让家人陪您去记忆门诊或神经内科看看。",
      ["不知道今天几号了", "记不清了，好像是星期天", "一个都没记住"]),
 ]
 
@@ -73,9 +73,7 @@ SCREENING = [
 def build(rng, n):
     pool = []
     for intent, asks, answers in CASES:
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
-        for u, a in combos[:8]:
+        for u, a in paired_qa(asks, answers, rng, 8):
             side = "child" if intent in ("worry_child", "child_screening", "red_flag") and rng.random() < 0.5 else "elder"
             pool.append((intent, [("user", u), ("assistant", a)], side))
     # 多轮筛查：3 种结果 × 3 种问法

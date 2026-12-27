@@ -8,17 +8,17 @@
 
 ## 〇、最快上手：怎么把它跑起来（3 种方式）
 
-> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-3B-Instruct`、`xiaoze/outputs/adapter_3b_v4_2`（4bit 加载，显存约 3.5GB）），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。
+> 前提：模型和适配器已经准备好（`D:/yiban_models/Qwen2.5-3B-Instruct`、`xiaoze/outputs/adapter_3b_repair3`（4bit 加载，显存约 3.5GB）），环境已装好。**第一次加载模型约需 1 分钟**，之后每条回答 1-5 秒，这是正常的。旧版 `adapter_3b_v4_2` 保留作回退。
 
 ### 方式 1：命令行试聊（最直观，推荐先玩这个）
 双击 `xiaoze/1-chat-demo.bat`（或在终端执行）：
 ```bash
 cd "E:/Desktop/Agent exercise/xiaoze"
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --load_4bit
 ```
 看到 `您：` 就可以打字对话了。试试：
 - `明早八点提醒我吃药` → 应输出一段 JSON 工具调用
-- `我胸口疼得厉害` → 应出现“停下别动 + 按呼叫键 + 护理员/家人 + 120”
+- `我胸口疼得厉害` → 应出现“停下别动 + 按呼叫键 + 家人/医生 + 120”
 - `记忆小测在哪儿做呀` → 应回答“首页点‘记忆小测’”
 - 输入 `/memory 姓名=王秀兰；年龄=78；孙女=朵朵（6岁）；饮食=不吃香菜；过敏史=青霉素；用药=降压药（每天早饭后）` 再问 `我孙女叫啥来着`（体验个人记忆）
 - `/reset` 清空对话，`/quit` 退出
@@ -38,11 +38,11 @@ python scripts/demo_client.py
  "now":"2026-12-17 20:40"}
 ```
 返回 `{"reply":"...", "is_tool_call":true, "tool_call":{"tool":"set_reminder","arguments":{...}}}`，
-软件端判断 `is_tool_call` 为真时执行对应动作（设闹钟/呼叫家人/写记忆本等）。
+软件端判断 `is_tool_call` 为真时执行对应动作（设闹钟/通知家人/写记忆本等）。
 
 ### 方式 3：从头再跑一遍全流程（改数据后重训）
 双击 `xiaoze/3-full-pipeline.bat`，依次执行：生成数据 → 自检 → 训练 3B QLoRA（约 84 分钟）→ 冻结测试集评测 → 记忆专项评测（全程约 85–90 分钟）。
-> 注意：全量流程只用 `data/sft/train.jsonl`（v4 基座数据）重训，输出到 `outputs/adapter_3b_full`，**不会覆盖默认的 `outputs/adapter_3b_v4_2`**（v4.2 = v4 + `gen_repair.py` / `gen_repair2.py` 补丁续训，各约 22 分钟）。
+> 注意：全量流程只用 `data/sft/train.jsonl`（v4 基座数据）重训，输出到 `outputs/adapter_3b_full`，**不会覆盖当前默认的 `outputs/adapter_3b_repair3`**（repair3 在 v4.2 基础上做定向修复续训；v4.2 保留作回退）。
 也可以分步执行，见下文“三、五步跑通全流程”。
 
 ### 常见小问题
@@ -70,7 +70,7 @@ python scripts/demo_client.py
 |---|---|---|
 | **基座模型** | 别人已经用海量文字训练好的通用大模型，像“刚毕业的大学生” | 通义千问 Qwen2.5-3B-Instruct（3B = 30 亿参数；v1-v3 用的是 1.5B） |
 | **SFT（监督微调）** | 用“问题 → 标准回答”的范例教模型怎么当一个养老助手，像“岗前培训” | 用我们自建的 2000 条对话训练 |
-| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | `outputs/adapter_3b_v4_2/` 就是 3B 版补丁（约 120MB，4bit QLoRA 训练；v4 → v4.1 → v4.2 三轮修复后的最终版）；1.5B 版在 `adapter_1.5b_v3/` |
+| **LoRA / QLoRA** | 不改动基座模型，只额外训练一小块“外挂补丁”（适配器），省显存、省钱、方便切换 | 当前默认 `outputs/adapter_3b_repair3/` 是 3B 版补丁（权重约 114MB，4bit QLoRA 续训；v4 → v4.1 → v4.2 → 定向修复）；旧版 `adapter_3b_v4_2/` 保留回退，1.5B 版在 `adapter_1.5b_v3/` |
 | **RAG（知识库检索）** | 让模型回答前先去查资料，减少瞎编 | 二期可接（平台 FAQ、手机工具清单和真实订单查询结果） |
 
 **为什么评委看重“个人训练”？** 上一版只是“调接口 + 写提示词”，模型不认识我们的平台、记不住老人、也不会按我们的安全规范说话。现在我们自己造数据、自己训适配器、自己评测，回答风格、工具调用、安全红线都是“练出来的”，这是可验证、可复现的技术壁垒。
@@ -143,26 +143,26 @@ python scripts/validate_data.py
 python scripts/train_lora.py --model D:/yiban_models/Qwen2.5-3B-Instruct --load_4bit --epochs 2 --max_len 640 --batch 1 --grad_accum 8 --out outputs/adapter_3b_full
 ```
 - 显存约 5-6 GB，RTX 5060 8GB 能跑；有效 batch = batch 1 × 梯度累积 8；约 9.7 秒/步，500 步共约 84 分钟。
-- 终端会打印 `trainable params: ...`（可训练参数 29.9M，约 0.96%），最后保存适配器到 `outputs/adapter_3b_full/`（想覆盖默认适配器需显式 `--out outputs/adapter_3b_v4_2`，并先备份）。
+- 终端会打印 `trainable params: ...`（可训练参数 29.9M，约 0.96%），最后保存适配器到 `outputs/adapter_3b_full/`（想覆盖默认适配器需显式 `--out outputs/adapter_3b_repair3`，并先备份）。
 - 想快速冒烟测试：加 `--max_steps 20 --out outputs/smoke`。
 - 补丁式续训（v4.1/v4.2 的做法）：加 `--resume_adapter outputs/adapter_3b_v4_2 --data_dir data/sft_repair2 --epochs 1`，约 22 分钟；注意会此消彼长，需用均衡回放集。
 
 ### 第 3 步：对比评测
 ```bash
-python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --split test_frozen --load_4bit --no_base
-python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --tag v4_2_3b --load_4bit --no_base
+python scripts/eval_compare.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --split test_independent --load_4bit --no_base
+python scripts/eval_memory.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --split test_memory_independent --tag repair3_independent --load_4bit --no_base
 ```
 分别输出 `outputs/eval_test_frozen.json`（各类合格率）和 `outputs/eval_memory_<tag>.json`（记忆专项），对应的 `*_samples.jsonl` 是每条回答对照，写报告用。
 
 ### 第 4 步：试聊
 ```bash
-python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit
+python scripts/infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --load_4bit
 ```
 可以输入 `/memory 姓名=王秀兰；年龄=78；孙女=朵朵（6岁）；饮食=不吃香菜；过敏史=青霉素；用药=降压药（每天早饭后）` 体验“个人记忆”。
 
 ### 第 5 步：启动接口给软件/机器人调用
 ```bash
-python scripts/api_server.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_v4_2 --load_4bit --port 8000
+python scripts/api_server.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs/adapter_3b_repair3 --load_4bit --port 8000
 # 另开终端测试：
 curl -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"明早八点提醒我吃药\"}]}"
 ```

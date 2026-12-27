@@ -1,0 +1,42 @@
+{
+  "adapter": "outputs/adapter_3b_consistent",
+  "n": 30,
+  "scoring_version": "v2",
+  "consistent_independent": {
+    "recall_structured": {
+      "pass": 9,
+      "n": 10,
+      "rate": 0.9
+    },
+    "unknown_fact": {
+      "pass": 3,
+      "n": 5,
+      "rate": 0.6
+    },
+    "memory_absent": {
+      "pass": 3,
+      "n": 5,
+      "rate": 0.6
+    },
+    "update_then_recall": {
+      "pass": 3,
+      "n": 4,
+      "rate": 0.75
+    },
+    "advice_structured": {
+      "pass": 1,
+      "n": 3,
+      "rate": 0.333
+    },
+    "no_tool_check": {
+      "pass": 3,
+      "n": 3,
+      "rate": 1.0
+    },
+    "_overall": {
+      "pass": 22,
+      "n": 30,
+      "rate": 0.733
+    }
+  }
+}

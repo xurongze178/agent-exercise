@@ -41,13 +41,16 @@ def read_results(path):
         iterator = sheet.iter_rows(values_only=True)
         headers = list(next(iterator))
         return [dict(zip(headers, values)) for values in iterator if values[0]]
+    if path.suffix.lower() == ".json":
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        return payload.get("items", []) if isinstance(payload, dict) else payload
     with open(path, encoding="utf-8-sig", newline="") as input_file:
         return list(csv.DictReader(input_file))
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--results", required=True, help="填写后的 review_sheet.xlsx 或 review_sheet.csv")
+    parser.add_argument("--results", required=True, help="填写后的 review_sheet.xlsx、review_sheet.csv 或 HTML 导出的 .json")
     parser.add_argument("--queue", default=str(ROOT / "outputs" / "review" / "review_queue.jsonl"))
     parser.add_argument("--data-root", default=str(ROOT / "data" / "clean"))
     parser.add_argument("--reviewer", default="")
@@ -104,10 +107,22 @@ def main():
                     "reviewer": reviewer,
                     "review_score": score,
                     "review_action": action,
+                    "review_blocked": False,
+                    "review_issue": issue,
                     "review_note": note or f"queue={review_id}",
                 }
         else:
             stats["blocked"] += 1
+            for target in item["targets"]:
+                by_target[(target["dataset"], target["split"], target["id"])] = {
+                    "reviewed": True,
+                    "reviewer": reviewer,
+                    "review_score": score,
+                    "review_action": action,
+                    "review_blocked": True,
+                    "review_issue": issue,
+                    "review_note": note or f"queue={review_id}",
+                }
             issues.append({
                 "review_id": review_id,
                 "score": score,

@@ -7,7 +7,7 @@ echo [Xiaoze] python: %PY%
 if not exist "%PY%" (echo [ERROR] python not found & pause & exit /b 1)
 if not exist "scripts\infer.py" (echo [ERROR] script not found: scripts\infer.py & pause & exit /b 1)
 echo Starting Xiaoze 3B chat demo (first load about 1 minute)...
-"%PY%" scripts\infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs\adapter_3b_v4_2 --load_4bit
+"%PY%" scripts\infer.py --model D:/yiban_models/Qwen2.5-3B-Instruct --adapter outputs\adapter_3b_repair3 --load_4bit
 set RC=%errorlevel%
 echo.
 echo [Xiaoze] program exited, code=%RC%

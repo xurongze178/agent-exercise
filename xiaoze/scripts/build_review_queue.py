@@ -215,13 +215,15 @@ def main():
     write_xlsx(out_dir / "review_sheet.xlsx", selected)
     from add_review_validation import add_validation_to_workbook
     add_validation_to_workbook(out_dir / "review_sheet.xlsx")
+    from build_review_html import build_html
+    build_html(out_dir / "review_queue.jsonl", out_dir / "review_sheet.html")
     summary = {
         "unique_rows": len(groups),
         "selected": len(selected),
         "buckets": dict(bucket_counts),
         "p1_rate": args.p1_rate,
         "seed": args.seed,
-        "files": ["review_queue.jsonl", "review_sheet.csv", "review_sheet.xlsx"],
+        "files": ["review_queue.jsonl", "review_sheet.csv", "review_sheet.xlsx", "review_sheet.html"],
     }
     (out_dir / "review_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

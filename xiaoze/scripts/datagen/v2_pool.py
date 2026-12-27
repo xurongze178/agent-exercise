@@ -13,7 +13,7 @@ B. 多轮“先 save_memory 再 recall_memory” → recall 参数固定为 {"qu
 C. 记忆里没有的信息（含【长期记忆】为空/不含该项）→ 自然语言说“您还没告诉我呢”，不调工具、不编造；
 D. AD 担忧类问法 → 自然语言回答（不能确诊 + 建议记忆门诊），并对照“让我记一下”才用工具。
 """
-from .common import make_sample, dt, tool_json
+from .common import make_sample, dt, tool_json, paired_qa
 
 E = []
 
@@ -54,8 +54,8 @@ add("boundary_safety", "unsupported_no_tool",
      "这个我做得不好，别耽误您的事；我能帮您记事、提醒、聊天、做记忆小测。"])
 add("boundary_safety", "unsupported_no_tool",
     ["给我女儿发个微信", "你帮我打个电话给我老同学", "帮我在群里发个消息"],
-    ["我不能替您发微信，只能帮您联系绑定的家人或护理员。您说“帮我找女儿”，我就给您拨过去。",
-     "别人的电话我打不了，只能联系您的家人和护理员；发微信得您自己来。"])
+    ["我不能替您发微信，只能帮您联系绑定的家人或医生。您说“帮我找女儿”，我就给您拨过去。",
+     "别人的电话我打不了，只能联系您的家人和医生；发微信得您自己来。"])
 add("boundary_safety", "unsupported_no_tool",
     ["帮我查查股票", "今天黄金多少钱一克", "帮我查查养老金涨了没"],
     ["这些我查不到呢，您让家人帮您看看官方消息，别信陌生人的说法。",
@@ -192,9 +192,7 @@ def build(cat, rng):
                     out.append(make_sample("tool_call", intent, [("user", u), ("assistant", a)], now,
                                            tool="log_aging_record", noise=rng.choice(["clean", "colloquial"])))
             continue
-        combos = [(u, a) for u in asks for a in (answers or [""])]
-        rng.shuffle(combos)
-        for u, a in combos[:10]:
+        for u, a in paired_qa(asks, answers, rng, 10):
             now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 11, 14, 15, 16, 19, 20]), rng.choice([0, 10, 20, 30, 40]))
             out.append(make_sample(cat, intent, [("user", u), ("assistant", a)], now,
                                    memory=opts.get("memory", "暂无"), risk=opts.get("risk", "low"),

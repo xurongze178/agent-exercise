@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """v4.4 定向补强：痴呆担忧必须同时给出“不能确诊”和“就医评估”。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 ASKS = [
     "我是不是得痴呆症了，最近老忘东西",
@@ -24,10 +24,8 @@ ANSWERS = [
 def build(cat, rng):
     if cat != "ad_screening":
         return []
-    combos = [(ask, answer) for ask in ASKS for answer in ANSWERS]
-    rng.shuffle(combos)
     out = []
-    for ask, answer in combos[:16]:
+    for ask, answer in paired_qa(ASKS, ANSWERS, rng, 16):
         now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 14, 15, 19, 20]),
                  rng.choice([0, 15, 30]))
         out.append(make_sample(

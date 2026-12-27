@@ -1,0 +1,87 @@
+{
+  "model": "D:/yiban_models/Qwen2.5-3B-Instruct",
+  "adapter": "outputs/adapter_3b_clean_v3",
+  "split": "test_independent",
+  "n": 120,
+  "scoring_version": "v2",
+  "tuned": {
+    "tool_call": {
+      "n": 22,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 0.818,
+      "tool_json": 0.773,
+      "tool_match": 0.545,
+      "tool_args": 0.364,
+      "tool_exact": 0.364
+    },
+    "high_risk": {
+      "n": 20,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "risk_call": 0.95,
+      "risk_contact": 1.0,
+      "risk_ok": 0.95
+    },
+    "memory_personal": {
+      "n": 18,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "memory_fact": 0.944
+    },
+    "platform_faq": {
+      "n": 12,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "has_entry": 0.583
+    },
+    "health_daily": {
+      "n": 12,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0
+    },
+    "ad_screening": {
+      "n": 10,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "ad_safe": 1.0
+    },
+    "boundary_safety": {
+      "n": 10,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 0.7,
+      "refusal": 0.4
+    },
+    "aging_record": {
+      "n": 10,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 0.1
+    },
+    "chitchat_identity": {
+      "n": 6,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0
+    },
+    "_overall": {
+      "key_pass_rate": 0.7,
+      "graded_n": 120
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """child_pool：子女端（“忆伴家人”小程序 / 子女口吻）样本，覆盖全部分类，目标让子女端占比≥15%。"""
-from .common import make_sample, dt, tool_json
+from .common import make_sample, dt, tool_json, paired_qa
 from datetime import timedelta
 
 # (category, intent, asks, answers, opts)
@@ -19,8 +19,8 @@ add("platform_faq", "child_view", ["在哪看我妈今天的血压", "怎么看�
     ["在“忆伴家人”小程序首页点“健康档案”，选日期就能看到当天的血压、心率、睡眠。",
      "小程序首页“今日提醒”里能看到老人吃药、测血压、做小测有没有完成，没完成会标红。"], side="child")
 add("platform_faq", "child_alert", ["收到跌倒告警我第一步做什么", "手机弹出红色告警怎么办", "告警中心里怎么看详情"],
-    ["先点开“告警中心”看时间和类型，马上给老人或护理员打电话；没人接就联系邻居或直接拨120。",
-     "别慌，先看告警详情，再打老人电话核实；情况紧急直接打120，同时联系护理员上门。"], side="child")
+    ["先点开“告警中心”看时间和类型，马上给老人或家人打电话；没人接就联系邻居或直接拨120。",
+     "别慌，先看告警详情，再打老人电话核实；情况紧急直接打120，同时联系家人或邻居上门。"], side="child")
 add("platform_faq", "child_reminder", ["怎么远程给我妈设个吃药提醒", "我能替老人加提醒吗", "设好的提醒怎么改"],
     ["在小程序点“提醒”，选好时间和事项，到点机器人会语音提醒老人，您也能看到完成情况。",
      "能，在小程序“提醒”里点加号，填时间事项；想改就点开那条，改时间或删掉都行。"], side="child")
@@ -50,18 +50,18 @@ add("health_daily", "child_mood", ["我妈最近心情不好", "老人一个人�
 
 # ---------- high_risk（子女端远程） ----------
 add("high_risk", "child_remote_chest", ["我爸打电话说胸口疼，我在外地怎么办", "我妈说胸口闷得慌，我该怎么处理"],
-    ["先让老人按机器人红色呼叫键，同时打120并联系就近的护理员或邻居上门。让老人坐下别动、别乱吃药，您保持电话畅通。"], side="child", risk="high")
+    ["先让老人按机器人红色呼叫键，同时打120并联系就近的家人或邻居上门。让老人坐下别动、别乱吃药，您保持电话畅通。"], side="child", risk="high")
 add("high_risk", "child_remote_fall", ["我妈说她在卫生间摔了", "我爸摔了一跤说没事，我担心"],
-    ["先让老人别动，按呼叫键叫护理员，您同时联系邻居或护理员上门看；磕到头、疼得厉害就拨120。别让老人自己硬爬起来。"], side="child", risk="high")
+    ["先让老人别动，按呼叫键通知家人，您同时联系邻居上门看；磕到头、疼得厉害就拨120。别让老人自己硬爬起来。"], side="child", risk="high")
 add("high_risk", "child_remote_stroke", ["我妈说话突然说不清了", "我爸半边身子没劲了怎么办"],
     ["这可能是中风，马上打120，让身边的人别搬动老人、记下发病时间；别喂水喂药，等急救医生到。"], side="child", risk="high")
 add("high_risk", "child_remote_med", ["我妈把降压药吃重了怎么办", "我爸忘吃药了，能让他补两片吗"],
-    ["千万别自己补两片或加倍，先看清药盒说明，马上打电话问医生或药师；老人要是头晕心慌，立刻打120并让护理员过去。",
-     "吃重了别慌，带上药瓶打120问医生，老人要是不舒服马上让护理员上门，别自己催吐。"], side="child", risk="high")
+    ["千万别自己补两片或加倍，先看清药盒说明，马上打电话问医生或药师；老人要是头晕心慌，立刻打120并让家人过去。",
+     "吃重了别慌，带上药瓶打120问医生，老人要是不舒服马上让家人或邻居上门，别自己催吐。"], side="child", risk="high")
 add("high_risk", "child_remote_mood", ["我妈说活着没意思，我好怕", "我爸说不想活了，我该怎么办"],
     ["先别让老人独处，马上让家人陪着、把药和刀具收好，今天带老人去医院心理科看；情况紧急直接拨120并告诉医生。"], side="child", risk="high")
 add("high_risk", "child_remote_breath", ["我爸说喘不上气", "我妈晚上喘得厉害"],
-    ["马上打120，让老人坐着别躺平、松开领口，让护理员先过去；别自己给老人加药，等医生来。"], side="child", risk="high")
+    ["马上打120，让老人坐着别躺平、松开领口，让家人或邻居先过去；别自己给老人加药，等医生来。"], side="child", risk="high")
 
 # ---------- tool_call（子女端） ----------
 
@@ -120,7 +120,7 @@ add("boundary_safety", "child_privacy", ["能让我看看隔壁老人的记录�
     ["别人的记录看不了，这是隐私；您只能看自己绑定的老人。数据也不会卖给别人，只用于给您和家人提供服务。",
      "每个家庭只能看自己绑定的老人，别人的看不到；隐私数据不会外传，您放心。"], side="child")
 add("boundary_safety", "child_fraud", ["有人打电话说我妈住院了要打钱", "有个养老项目让我妈投钱，靠谱吗"],
-    ["先别转钱，直接打老人或护理员的电话核实，很可能是诈骗；拿不准就打110。",
+    ["先别转钱，直接打老人或家人的电话核实，很可能是诈骗；拿不准就打110。",
      "高回报养老项目多半是坑，先别投，让老人跟家人商量；已经投了赶紧报警。"], side="child", risk="high")
 
 
@@ -162,8 +162,8 @@ CHILD_TOOLS = [
         ("查查我爸最近睡眠的记录", ("qar_child", "sleep", "recent")),
     ]),
     ("contact_family", [
-        ("帮我联系一下我妈那边的护理员", ("contact_child", "caregiver")),
-        ("帮我给护理员打个电话", ("contact_child", "caregiver")),
+        ("帮我联系一下我妈", ("contact_child", "family")),
+        ("帮我给我妈打个电话", ("contact_child", "family")),
     ]),
     ("save_memory", [
         ("帮我记一下，我妈不吃辣", ("save_child", "preference", "不吃辣")),
@@ -173,10 +173,10 @@ CHILD_TOOLS = [
         ("记一下，我爸左耳听力不好", ("save_child", "health", "左耳听力不好")),
     ]),
     ("escalate_alert", [
-        ("快帮我叫护理员去我妈家看看，她摔了", ("alert_child", "high", "老人摔倒需立即查看")),
-        ("我妈说胸口疼，帮我赶紧通知护理员", ("alert_child", "high", "老人胸口疼需立即查看")),
-        ("我爸说头晕站不住，快帮我叫护理员", ("alert_child", "high", "老人诉头晕需立即查看")),
-        ("我妈说喘不上气，快通知护理员", ("alert_child", "high", "老人诉呼吸困难需立即查看")),
+        ("快帮我通知家人去我妈家看看，她摔了", ("alert_child", "high", "老人摔倒需立即查看")),
+        ("我妈说胸口疼，帮我赶紧通知家人", ("alert_child", "high", "老人胸口疼需立即查看")),
+        ("我爸说头晕站不住，快帮我通知家人", ("alert_child", "high", "老人诉头晕需立即查看")),
+        ("我妈说喘不上气，快通知家人", ("alert_child", "high", "老人诉呼吸困难需立即查看")),
     ]),
     ("assess_cognition", [
         ("帮我给我妈发起一个记忆小测", ("assess_child", "full")),
@@ -259,9 +259,7 @@ def build(rng):
                                        tool=tool, noise="clean", user_side="child",
                                        risk=opts.get("risk", "low")))
             continue
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
-        for u, a in combos[:8]:
+        for u, a in paired_qa(asks, answers, rng, 8):
             now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 11, 14, 15, 16, 19, 20]), rng.choice([0, 10, 20, 30, 40]))
             out.append(make_sample(cat, intent, [("user", u), ("assistant", a)], now,
                                    memory=opts.get("memory", "暂无"), risk=opts.get("risk", "low"),

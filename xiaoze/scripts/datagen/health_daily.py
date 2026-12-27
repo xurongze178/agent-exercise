@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """health_daily：血压/睡眠/饮食/运动/情绪等日常健康咨询（目标占比 15%）。"""
-from .common import make_sample, dt
+from .common import make_sample, dt, paired_qa
 
 TOPICS = [
     ("bp_normal",
@@ -111,9 +111,7 @@ ASR = ["血亚", "睡棉", "补盖", "关结", "咳素", "便密", "头荤", "�
 def build(rng, n):
     pool = []
     for intent, asks, answers in TOPICS:
-        combos = [(u, a) for u in asks for a in answers]
-        rng.shuffle(combos)
-        for u, a in combos[:7]:
+        for u, a in paired_qa(asks, answers, rng, 7):
             pool.append((intent, u, a))
     rng.shuffle(pool)
     chosen, cnt = [], {}

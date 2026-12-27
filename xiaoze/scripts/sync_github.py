@@ -2,7 +2,7 @@
 """把本地项目目录同步到 GitHub 仓库的指定分支（通过 Git Data API，绕开 github.com 无法直连的问题）。
 
 用法：python sync_github.py <owner/repo> <branch> <本地项目路径> [提交说明] [--remove-prefix 旧目录/]
-只上传有变化的文本/数据文件；*.safetensors 等大文件按仓库 .gitignore 不上传。
+只上传有变化的文本/数据文件；模型权重、安装包和备份目录自动跳过。
 """
 import argparse
 import base64
@@ -12,13 +12,19 @@ import os
 import subprocess
 import time
 
-EXCLUDE_DIRS = {"__pycache__", "checkpoints", ".git"}
-EXCLUDE_EXT = {".pyc", ".pyo", ".log", ".tmp"}
+EXCLUDE_DIRS = {"__pycache__", "checkpoints", ".git", ".venv", "venv"}
+EXCLUDE_EXT = {
+    ".pyc", ".pyo", ".log", ".tmp", ".pid",
+    ".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".onnx",
+    ".whl", ".zip", ".7z", ".rar", ".tar", ".gz",
+}
 EXCLUDE_NAMES = {"smoke"}
+MAX_FILE_BYTES = 50 * 1024 * 1024
+CURRENT_OUTPUT_ADAPTER = "adapter_3b_repair3"
 
 
 def is_excluded_name(name):
-    return name in EXCLUDE_NAMES or name.startswith("~$")
+    return name in EXCLUDE_NAMES or name.startswith(("~$", "backup", "smoke"))
 
 
 def git_blob_sha(data: bytes) -> str:
@@ -34,9 +40,13 @@ def collect(local, remote_prefix):
                 continue
             p = os.path.join(root, n)
             ext = os.path.splitext(n)[1].lower()
-            if ext in EXCLUDE_EXT or ext in {".safetensors"}:
+            if ext in EXCLUDE_EXT or os.path.getsize(p) > MAX_FILE_BYTES:
                 continue
             rel = os.path.relpath(p, local).replace("\\", "/")
+            if rel.startswith("outputs/adapter_") and not rel.startswith(
+                f"outputs/{CURRENT_OUTPUT_ADAPTER}/"
+            ):
+                continue
             with open(p, "rb") as f:
                 files[remote_prefix + rel] = f.read()
     return files

@@ -87,7 +87,7 @@ def summarize(metas, preds, version="v1"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="D:/yiban_models/Qwen2.5-1.5B-Instruct")
-    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_v4_2"))
+    ap.add_argument("--adapter", default=str(ROOT / "outputs" / "adapter_3b_repair3"))
     ap.add_argument("--tag", default="v3")
     ap.add_argument("--split", default="test_memory", help="data/sft 下的测试集前缀")
     ap.add_argument("--scoring-version", choices=["v1", "v2"], default="v1")

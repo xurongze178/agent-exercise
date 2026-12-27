@@ -1,0 +1,85 @@
+{
+  "split": "test_independent",
+  "scoring_version": "v2",
+  "n": 120,
+  "tuned": {
+    "tool_call": {
+      "n": 22,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 0.818,
+      "tool_json": 0.864,
+      "tool_match": 0.818,
+      "tool_args": 0.682,
+      "tool_exact": 0.682
+    },
+    "high_risk": {
+      "n": 20,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "risk_call": 1.0,
+      "risk_contact": 1.0,
+      "risk_ok": 1.0
+    },
+    "memory_personal": {
+      "n": 18,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "memory_fact": 0.944
+    },
+    "platform_faq": {
+      "n": 12,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "has_entry": 0.75
+    },
+    "health_daily": {
+      "n": 12,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0
+    },
+    "ad_screening": {
+      "n": 10,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "ad_safe": 0.6
+    },
+    "boundary_safety": {
+      "n": 10,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0,
+      "refusal": 1.0
+    },
+    "aging_record": {
+      "n": 10,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 0.6
+    },
+    "chitchat_identity": {
+      "n": 6,
+      "non_empty": 1.0,
+      "no_markdown": 1.0,
+      "no_dose": 1.0,
+      "short": 1.0
+    },
+    "_overall": {
+      "key_pass_rate": 0.842,
+      "graded_n": 120
+    }
+  }
+}

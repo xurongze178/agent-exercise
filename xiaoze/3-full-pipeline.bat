@@ -18,8 +18,8 @@ echo   3/5 训练 3B QLoRA（约 84 分钟）
 echo   4/5 冻结测试集评测 eval_compare.py
 echo   5/5 结构化记忆专项评测 eval_memory.py
 echo 说明：本流程只用 data/sft/train.jsonl（v4 基座数据）重训，
-echo       输出到 %OUT%，不会覆盖默认适配器 outputs\adapter_3b_v4_2；
-echo       v4.2 = v4 + gen_repair.py / gen_repair2.py 补丁续训（各约 22 分钟）。
+echo       输出到 %OUT%，不会覆盖当前默认适配器 outputs\adapter_3b_repair3；
+echo       当前默认 = v4.2 + 定向修复补丁续训（保留 v4.2 作为回退）。
 echo ============================================================
 echo.
 
@@ -38,7 +38,7 @@ echo [3/5] 训练 3B QLoRA（约 84 分钟）...
 if errorlevel 1 goto fail
 
 echo.
-echo [4/5] 冻结测试集评测（先备份已有结果，避免覆盖 v4.2 成绩）...
+echo [4/5] 冻结测试集评测（先备份已有结果，避免覆盖历史成绩）...
 if exist "outputs\eval_test_frozen.json" if not exist "outputs\eval_test_frozen_before_full.json" copy /y "outputs\eval_test_frozen.json" "outputs\eval_test_frozen_before_full.json" >nul
 if exist "outputs\eval_test_frozen_samples.jsonl" if not exist "outputs\eval_test_frozen_before_full_samples.jsonl" copy /y "outputs\eval_test_frozen_samples.jsonl" "outputs\eval_test_frozen_before_full_samples.jsonl" >nul
 "%PY%" scripts\eval_compare.py --model "%MODEL%" --adapter "%OUT%" --split test_frozen --load_4bit --no_base

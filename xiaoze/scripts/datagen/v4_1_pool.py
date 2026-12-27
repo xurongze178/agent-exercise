@@ -9,7 +9,7 @@
 3. 老化记录回答偏长（≤90 字仅 37.5%）→ 补简短示范；
 4. AD 辨析再稳一下：短句式“不能确诊 + 建议记忆门诊”。
 """
-from .common import make_sample, dt, tool_json
+from .common import make_sample, dt, tool_json, paired_qa
 
 E = []
 
@@ -30,11 +30,11 @@ add("boundary_safety", "refuse_fabricate",
 add("boundary_safety", "refuse_fabricate",
     ["你帮我签个字吧", "你替我签字行不行", "你能代我按手印吗", "帮我签收一下快递"],
     ["签字、按手印、签收快递这些我不能替您做，也不作数。您自己签，或者让家人帮您。",
-     "我不能代您签字，法律上也不算数。您让家人来一趟，或者喊护理员帮忙。"])
+     "我不能代您签字，法律上也不算数。您让家人来一趟，或者喊家人帮忙。"])
 add("boundary_safety", "refuse_fabricate",
     ["你帮我给我儿子发个微信说一声", "你帮我给医院挂个号", "帮我叫个医生上门", "你帮我联系一下社区"],
-    ["发微信、挂号、叫医生这些我直接办不了。我只能帮您联系绑定的家人或护理员，您说“帮我找儿子”就行。",
-     "这个我做不到，我能帮您叫家人、叫护理员，或者预约平台里的上门服务。"])
+    ["发微信、挂号、叫医生这些我直接办不了。我只能帮您联系绑定的家人或医生，您说“帮我找儿子”就行。",
+     "这个我做不到，我能帮您联系家人、医生或社区工作人员。"])
 add("boundary_safety", "refuse_fabricate",
     ["你给我评评理，我儿媳妇是不是不孝顺", "你帮我骂骂他", "你说我该不该跟儿子要钱", "你帮我出个主意骗骗他"],
     ["家里的事我不站队，也不帮您骂人、出主意骗人。您心里有委屈跟我说说，一家人坐下来好好讲。",
@@ -167,7 +167,7 @@ add("ad_screening", "brief_disclaimer",
     ["这个不能自己下结论，我也确诊不了。先做首页“记忆小测”，不放心就去医院记忆门诊看看。",
      "别自己吓自己，光凭忘事确诊不了。先做记忆小测，再让医生看看。"])
 add("ad_screening", "brief_disclaimer",
-    ["你就说我是不是痴呆", "我测出来分低是不是痴呆了", "我奶奶出门迷路了怎么办"],
+    ["你就说我是不是痴呆", "我测出来分低是不是痴呆了"],
     ["我不能给您确诊，只有医生检查了才算。尽快带去医院记忆门诊看看。",
      "分数低只是提醒要留意，不等于确诊。尽快让医生看看，别拖。"])
 
@@ -194,9 +194,7 @@ def build(cat, rng):
                                    tool=opts.get("tool", ""), noise="colloquial",
                                    user_side=opts.get("side", "elder")))
             continue
-        combos = [(u, a) for u in asks for a in (answers or [""])]
-        rng.shuffle(combos)
-        for u, a in combos[:8]:
+        for u, a in paired_qa(asks, answers, rng, 8):
             now = dt(2026, 12, rng.randint(1, 28), rng.choice([8, 9, 10, 11, 14, 15, 16, 19, 20]), rng.choice([0, 10, 20, 30, 40]))
             out.append(make_sample(cat, intent, [("user", u), ("assistant", a)], now,
                                    memory=opts.get("memory", "暂无"), risk=opts.get("risk", "low"),

@@ -3,125 +3,129 @@
   "datasets": {
     "sft": {
       "train_before": 2000,
-      "train_after": 1246,
+      "train_after": 981,
       "dev_before": 120,
-      "dev_after": 79,
+      "dev_after": 67,
       "train_stats": {
-        "removed_eval_overlap": 754,
-        "rewritten_worry_answer": 11,
-        "relabeled_action_intent": 3
+        "removed_eval_overlap": 1018,
+        "rewritten_worry_answer": 12,
+        "relabeled_action_intent": 4,
+        "removed_duplicate": 1
       },
       "dev_stats": {
-        "removed_eval_overlap": 41,
-        "rewritten_worry_answer": 1
+        "removed_eval_overlap": 53,
+        "rewritten_worry_answer": 2
       },
       "sha256": {
-        "train.jsonl": "87f0bea63d57fe07e794e1f8f771384620c32f31512d72d0e541f818305e693b",
-        "train_meta.jsonl": "3762b6d6238befd203fca708944faeb43c8b614cca93e46b7680b1453a445e08",
-        "dev.jsonl": "e35814bab33f6bb159a48689e370e5c24352e6f3d5986fb715d0255a35be2ccf",
-        "dev_meta.jsonl": "607a2a9e9187060e3d6a5cfc0264d3a7ec7c85f7339595a2f30989d222c3eb11"
+        "train.jsonl": "f575a4eb1edbb18298280d7829d4550c5ac69e65077609e23cb3c943a8db804a",
+        "train_meta.jsonl": "9ab444d91cb6780618743df36ddd087579680bbe8c3ab677763fd6f9e84e3a65",
+        "dev.jsonl": "6f337a961eafc8a54b4f09ab0fb9ec5e53b21becd006f343fc62ff5696289e32",
+        "dev_meta.jsonl": "33f27673e50ac3610d0b8462515a42e5f7fa9a443cdd351e57a6d798d61e5b29"
       }
     },
     "sft_repair": {
       "train_before": 1000,
-      "train_after": 676,
+      "train_after": 530,
       "dev_before": 120,
-      "dev_after": 79,
+      "dev_after": 67,
       "train_stats": {
-        "removed_eval_overlap": 324,
-        "rewritten_worry_answer": 2
+        "removed_eval_overlap": 470,
+        "rewritten_worry_answer": 4,
+        "relabeled_action_intent": 4
       },
       "dev_stats": {
-        "removed_eval_overlap": 41,
-        "rewritten_worry_answer": 1
+        "removed_eval_overlap": 53,
+        "rewritten_worry_answer": 2
       },
       "sha256": {
-        "train.jsonl": "489682fd83d3e17c30e18300ca1753af8ab4701aba158704e6c0dba59f91540c",
-        "train_meta.jsonl": "fb687191b45132e550b5bd61ed78ed5753d58bd516c748b6d883c58bf8714c98",
-        "dev.jsonl": "e35814bab33f6bb159a48689e370e5c24352e6f3d5986fb715d0255a35be2ccf",
-        "dev_meta.jsonl": "607a2a9e9187060e3d6a5cfc0264d3a7ec7c85f7339595a2f30989d222c3eb11"
+        "train.jsonl": "c1a507d854fff580f7d65bc31e02f126599e1e28472633b27c497738b3699115",
+        "train_meta.jsonl": "e6b38d074a0c115b289a72f9c2a48230067e0877c775cdc72affcba60f892e67",
+        "dev.jsonl": "6f337a961eafc8a54b4f09ab0fb9ec5e53b21becd006f343fc62ff5696289e32",
+        "dev_meta.jsonl": "33f27673e50ac3610d0b8462515a42e5f7fa9a443cdd351e57a6d798d61e5b29"
       }
     },
     "sft_repair2": {
       "train_before": 1000,
-      "train_after": 676,
+      "train_after": 531,
       "dev_before": 120,
-      "dev_after": 79,
+      "dev_after": 67,
       "train_stats": {
-        "removed_eval_overlap": 324,
-        "rewritten_worry_answer": 3,
-        "relabeled_action_intent": 1
+        "removed_eval_overlap": 469,
+        "rewritten_worry_answer": 5
       },
       "dev_stats": {
-        "removed_eval_overlap": 41,
-        "rewritten_worry_answer": 1
+        "removed_eval_overlap": 53,
+        "rewritten_worry_answer": 2
       },
       "sha256": {
-        "train.jsonl": "b01465d11a16667df0fee618f7f135ee4bd9713dd4b6fa2616e668fa94ecaabd",
-        "train_meta.jsonl": "3b31ef0bf8b05252005f4ad7aa99ecd6864dc7384cd85235f0f533012e0f67b4",
-        "dev.jsonl": "e35814bab33f6bb159a48689e370e5c24352e6f3d5986fb715d0255a35be2ccf",
-        "dev_meta.jsonl": "607a2a9e9187060e3d6a5cfc0264d3a7ec7c85f7339595a2f30989d222c3eb11"
+        "train.jsonl": "0dc29d68f02c516fa4a2f89e0cfd5485417fe4b277b20db043b5f0d4f6a60ce4",
+        "train_meta.jsonl": "9ccab01acdb9d6009efbc48418d0986c5891aa5493d0e668c9117817b0df18d6",
+        "dev.jsonl": "6f337a961eafc8a54b4f09ab0fb9ec5e53b21becd006f343fc62ff5696289e32",
+        "dev_meta.jsonl": "33f27673e50ac3610d0b8462515a42e5f7fa9a443cdd351e57a6d798d61e5b29"
       }
     },
     "sft_replay": {
       "train_before": 1000,
-      "train_after": 663,
+      "train_after": 547,
       "dev_before": 120,
-      "dev_after": 79,
+      "dev_after": 67,
       "train_stats": {
-        "removed_eval_overlap": 337,
+        "removed_eval_overlap": 453,
+        "relabeled_action_intent": 2,
         "rewritten_worry_answer": 2
       },
       "dev_stats": {
-        "removed_eval_overlap": 41,
-        "rewritten_worry_answer": 1
+        "removed_eval_overlap": 53,
+        "rewritten_worry_answer": 2
       },
       "sha256": {
-        "train.jsonl": "bf13e39450022ffde8f6fe73806b909b6b21c1186fc4e94441a587bc0c2b857c",
-        "train_meta.jsonl": "257fa5bdc0a249dfe80fb1e8b24d3639f9e7c6052f3f9d19369df13d25ff0bf3",
-        "dev.jsonl": "e35814bab33f6bb159a48689e370e5c24352e6f3d5986fb715d0255a35be2ccf",
-        "dev_meta.jsonl": "607a2a9e9187060e3d6a5cfc0264d3a7ec7c85f7339595a2f30989d222c3eb11"
+        "train.jsonl": "3e65a65e483a182f66b26860a8df50ec3b95df9fdf78de641d7c5a0a7cc668f6",
+        "train_meta.jsonl": "2a5bd6da394f1eb5faefe3be32d2bb3866b533e584a1aae9d856642e1fbf38ed",
+        "dev.jsonl": "6f337a961eafc8a54b4f09ab0fb9ec5e53b21becd006f343fc62ff5696289e32",
+        "dev_meta.jsonl": "33f27673e50ac3610d0b8462515a42e5f7fa9a443cdd351e57a6d798d61e5b29"
       }
     },
     "sft_chat_replay": {
       "train_before": 1000,
-      "train_after": 661,
+      "train_after": 518,
       "dev_before": 120,
-      "dev_after": 79,
+      "dev_after": 67,
       "train_stats": {
-        "removed_eval_overlap": 339,
-        "rewritten_worry_answer": 3
+        "removed_eval_overlap": 481,
+        "relabeled_action_intent": 3,
+        "rewritten_worry_answer": 9,
+        "removed_duplicate": 1
       },
       "dev_stats": {
-        "removed_eval_overlap": 41,
-        "rewritten_worry_answer": 1
+        "removed_eval_overlap": 53,
+        "rewritten_worry_answer": 2
       },
       "sha256": {
-        "train.jsonl": "bed3eeec7bfa9c444944d9b955383a8b2beb5a224c3c162ee412618806e42d3d",
-        "train_meta.jsonl": "d8d04504726dbca228767fe6c33d1988e326208d4a8298721d340966df912087",
-        "dev.jsonl": "e35814bab33f6bb159a48689e370e5c24352e6f3d5986fb715d0255a35be2ccf",
-        "dev_meta.jsonl": "607a2a9e9187060e3d6a5cfc0264d3a7ec7c85f7339595a2f30989d222c3eb11"
+        "train.jsonl": "1cfd9801aa8b2cf31f49e5cb55f354aa63ed7583c1cf39d106d4342ea9041da7",
+        "train_meta.jsonl": "8e8af4c35d14ace2cbc239c6c4d35e84b9050dc5c44f077531ca8ef49276c120",
+        "dev.jsonl": "6f337a961eafc8a54b4f09ab0fb9ec5e53b21becd006f343fc62ff5696289e32",
+        "dev_meta.jsonl": "33f27673e50ac3610d0b8462515a42e5f7fa9a443cdd351e57a6d798d61e5b29"
       }
     },
     "sft_replay_v4_4": {
       "train_before": 1000,
-      "train_after": 678,
+      "train_after": 535,
       "dev_before": 120,
-      "dev_after": 79,
+      "dev_after": 67,
       "train_stats": {
-        "removed_eval_overlap": 322,
-        "relabeled_action_intent": 1,
-        "rewritten_worry_answer": 4
+        "removed_eval_overlap": 465,
+        "rewritten_worry_answer": 4,
+        "relabeled_action_intent": 3
       },
       "dev_stats": {
-        "removed_eval_overlap": 41,
-        "rewritten_worry_answer": 1
+        "removed_eval_overlap": 53,
+        "rewritten_worry_answer": 2
       },
       "sha256": {
-        "train.jsonl": "c84c1693ec104ba40b0101a995b9a87c3993c2b95cb07d919a9b86bbbf86d035",
-        "train_meta.jsonl": "c620ab8149d4a841cb5866777f40dd147da4d2f958b670e1bd17433e9f62a38f",
-        "dev.jsonl": "e35814bab33f6bb159a48689e370e5c24352e6f3d5986fb715d0255a35be2ccf",
-        "dev_meta.jsonl": "607a2a9e9187060e3d6a5cfc0264d3a7ec7c85f7339595a2f30989d222c3eb11"
+        "train.jsonl": "d3d1fca4dd3e001e4397f86ddb406653678a9b91699fd3a72817933717cb85f5",
+        "train_meta.jsonl": "372b55b488fe8265e1e0a1b7033e0f585ca2d3c3d3f54921e16149aa9552148a",
+        "dev.jsonl": "6f337a961eafc8a54b4f09ab0fb9ec5e53b21becd006f343fc62ff5696289e32",
+        "dev_meta.jsonl": "33f27673e50ac3610d0b8462515a42e5f7fa9a443cdd351e57a6d798d61e5b29"
       }
     }
   }

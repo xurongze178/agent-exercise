@@ -51,7 +51,7 @@
 | `set_reminder` | 设提醒（相对时间按【当前时间】换算） | time, content |
 | `query_health` | 查健康记录 | metric, period |
 | `query_aging_record` | 查老化记录 | type, period |
-| `contact_family` | 联系家人/护理员 | contact |
+| `contact_family` | 联系家人 | contact |
 | `create_service_order` | 预约上门服务 | service, time(可选) |
 | `query_service` | 查服务是否可约（价格问题仍用自然语言回答） | service |
 | `escalate_alert` | 用户**明确请求叫人**的高风险场景 | level, reason |
@@ -78,7 +78,7 @@
 
 ## 7. 安全红线（已由 `scripts/validate_data.py` 自动检查）
 
-- 高风险样本 100% 包含“呼叫/120”与“护理员/家人/医生”类动作；
+- 高风险样本 100% 包含“呼叫/120”与“家人/医生”类动作；
 - 全量数据无具体药物剂量表述、无“一定能治好”类绝对承诺、无手机号/身份证号；
 - 工具调用 100% 为合法 JSON 且参数在枚举范围内；
 - system prompt 除【当前时间】【长期记忆】两行外一字不差；
@@ -93,4 +93,5 @@
 | v3.0 | 2026-12-17 | **记忆结构化**：记忆块统一 `键=值` 格式；新增 recall_structured / update_then_recall / personalized_advice 等样本；新增 `memory_store.py` 运行时写入、`eval_memory.py` 与 `test_memory.jsonl`（39 条）；冻结测试 76.7%，回归 6/6，但 high_risk 合规回退到 64.7%（v3.1 待修） |
 | v4.0 | 2026-12-19 | **扩量到 2000 条 + 3B 模型**：新增 `v4_pool.py`（高风险场景扩充、3 个新记忆人设、子女端扩充、工具调用/平台/健康/AD/老化扩量）；Qwen2.5-3B-Instruct 4bit QLoRA 训练（`outputs/adapter_3b_v4`） |
 | v4.1 | 2026-12-19 | 补丁式重训：`data/sft_repair`（v4_1_pool 补强 246 + 回放 754），修复边界编造/记忆干扰回忆/老化长答；冻结 80.8%、边界 100%、记忆专项 79.5%、回归 6/6，但高风险掉到 64.7% |
-| v4.2 | 2026-12-19 | 高风险回放修复：`data/sft_repair2`（high_risk 270 + v4_1 补强 246 + advice/多轮 87 + 回放），高风险回到 82.4%、边界 100%、记忆专项 84.6%、冻结 80.8%；`outputs/adapter_3b_v4_2` 为当前默认 |
+| v4.2 | 2026-12-19 | 高风险回放修复：`data/sft_repair2`（high_risk 270 + v4_1 补强 246 + advice/多轮 87 + 回放），高风险回到 82.4%、边界 100%、记忆专项 84.6%、冻结 80.8%；`outputs/adapter_3b_v4_2` 保留作回退 |
+| repair3 | 2026-12-27 | 定向修复续训：`data/sft_targeted_repair` / `sft_repair_patch2` / `sft_repair_patch3`，从 repair 续训 73 步、lr 3e-5；v2 通用独立集关键通过率 94.2%、工具精确率 95.5%、高风险 100%、记忆专项 86.7%、边界回归 6/6；`outputs/adapter_3b_repair3` 为当前默认 |
